@@ -15,44 +15,91 @@ fn socket(mut s:[u32],p:Pen,t:f64,g:f64) {
     bow(mut s,a,WINE,2.0,6.0,4.0,-10.0+6.0*x,17.0,-22.0-9.0*x,33.0)
     brush(mut s,a,HONEY,-36.0-9.0*x,36.0,-39.0-6.0*x,43.0,2.4,0.6)
 }
+fn hop_x(t:f64)->f64 {
+    if t<0.47 {pass(t,0.0,0.47,679.0,699.0,77.0,72.0)}
+    else if t<0.685 {pass(t,0.47,0.685,699.0,736.0,72.0,289.0)}
+    else if t<1.419 {pass(t,0.685,1.419,736.0,964.0,289.0,338.0)}
+    else if t<1.923 {pass(t,1.419,1.923,964.0,1067.0,338.0,87.0)}
+    else {pass(t,1.923,2.594,1067.0,1040.0,87.0,-83.0)}
+}
+fn hop_height(t:f64)->f64 {
+    if t<0.468 {pass(t,0.0,0.468,262.0,213.0,-15.0,0.0)}
+    else if t<0.685 {pass(t,0.468,0.685,213.0,281.0,0.0,674.0)}
+    else if t<1.419 {pass(t,0.685,1.419,281.0,247.0,674.0,-894.0)}
+    else {
+        let ground=247.0-61.0*recoil(t,1.419,2.31,5.94)+23.0*ease(t,1.525,1.808)
+        ground-17.0*recoil(t,1.923,2.33,5.82)+7.0*arc(ramp(t,1.701,1.923))-5.0*ease(t,2.047,2.54)
+    }
+}
+// Spread the two contacts across different feet. While a sole is down,
+// its world-space position stays fixed as the pelvis travels past it.
+fn hop_pose(t:f64,x:f64,h:f64,k:f64)->Act {
+    let air=arc(ramp(t,0.685,1.419))
+    let plant=recoil(t,1.419,2.418,6.38)
+    let recover=recoil(t,1.923,2.48,6.39)
+    let turn=ease(t,0.28,1.486)
+    let lean=ease(t,1.854,2.509)
+    let glance=ease(t,1.956,2.401)
+    let after=recoil(t,2.354,2.44,5.7)
+    let left=ease(t,0.667,1.419)
+    let right=ease(t,0.515,1.512)
+    let step_in=ease(t,1.585,1.923)
+    let a=0.367*pulse(t,0.484,0.767,1.309)+0.26*air+0.31*arc(step_in)
+    let b= -0.456*arc(right)-0.11*pulse(t,1.362,1.493,1.602)+0.13*lean
+    let fx=649.0+263.0*left-53.0*arc(left)+96.0*step_in
+    let bx=735.0+344.0*right+59.0*arc(right)
+    let gap=183.0*air+68.0*arc(step_in)
+    let lift=74.0*arc(right)+81.0*air+35.0*pulse(t,1.241,1.419,1.512)
+    let fore=foot((fx-x)/k,h-sole(a)-gap,a)
+    let rear=foot((bx-x)/k,h-sole(b)-lift,b)
+    let yaw=0.109+0.631*turn-1.541*glance-0.174*after+0.142*plant
+    let neck=1.0-0.11*pulse(t,0.231,0.494,0.78)+0.114*air-0.33*plant-0.14*recover+0.11*glance
+    Act{fore,rear,bare:true,turn:0.127+0.365*turn-0.432*lean,punched:true,
+        torso:0.05+0.117*pulse(t,0.171,0.471,0.873)-0.121*air+0.287*plant+0.105*recover-0.151*lean,
+        wind:0.81*air+0.317*turn-0.842*plant-0.221*glance,neck,yaw,voice:-0.63+1.01*glance,
+        blink:pulse(t,1.369,1.466,1.595)+0.51*pulse(t,1.869,1.945,2.014),
+        chin:-0.035+0.16*air-0.124*plant+0.117*glance-0.076*after,rock:-0.122*plant+0.066*recover}
+}
 fn arrive(mut s:[u32],p:Pen,t:f64) {
-    let unveil=ease(t,0.07,0.62)
-    let leap=ramp(t,0.69,1.43)
-    let plant=arc(ramp(t,1.41,1.67))
-    let start=ease(t,0.67,1.97)
-    let tap=arc(ramp(t,1.57,2.12))
-    let look=ease(t,2.04,2.46)
-    let beyond=ease(t,1.93,2.77)
-    let zoom=ease(t,1.25,2.57)
-    let c=p.local(814.0,452.0,0.027-0.039*start,1.05+0.26*zoom).at(-788.0-188.0*start,-424.0+29.0*zoom)
-    platform(mut s,c,t)
-    let train=c.at(697.0-86.0*beyond,723.0).zoom(1.58)
-    let open=unveil-ease(t,1.55,1.94)
-    streetcar(mut s,train.at(-1444.0,0.0),t*0.001,open)
-    stop_clock(mut s,c.local(1374.0,181.0,0.0,1.0),t+11.0)
-    let shrink=1.0-0.24*plant
-    let x=697.0+358.0*start+7.0*beat(t*1.42)
-    let k=0.73+0.297*start
-    let land=629.0+204.0*leap+25.0*start
-    let y=land-k*275.0-104.0*arc(leap)+63.0*plant-43.0*tap
-    let fore=foot(-54.0-69.0*arc(leap)-41.0*tap+16.0*look,237.0-76.0*arc(leap)-61.0*plant+16.0*tap,0.53*arc(leap)+0.13*tap)
-    let rear=foot(61.0+91.0*arc(leap)+26.0*tap,235.0-52.0*arc(leap)-62.0*plant-78.0*tap,-0.46*arc(leap)-0.16*tap)
-    let yaw=0.07+0.7*start-1.52*look
-    let r=Act{fore,rear,bare:true,turn:0.18+0.38*start,punched:true,wind:0.71*arc(leap),neck:shrink,yaw,voice:-0.63+1.01*look,blink:plant+0.55*tap,chin:-0.022+0.09*look}
-    let b=c.at(x,y).zoom(k)
-    o(mut s,c,over(0x2a1f29,0.41),x+22.0,land,133.0*k,19.0*k)
-    joint(mut s,b,-64.0,-135.0,28.0,RUST)
+    let hop=ramp(t,0.685,1.419)
+    let follow=ease(t,0.256,2.303)
+    let pull=ease(t,1.612,2.746)
+    let bounce=recoil(t,1.419,2.273,5.3)
+    let roll=0.024-0.042*follow+0.021*bounce
+    let u=p.local(800.0,450.0,roll,1.048).at(-800.0,-450.0)
+    let px= -34.0+218.0*follow+13.0*t
+    let py= -20.0+66.0*follow+37.0*pull+18.0*bounce
+    let adv=0.026*t+0.122*pull
+    let c=plane(u,px,py,adv,1.0)
+    platform(mut s,plane(u,px,py,adv,0.78),plane(u,px,py,adv,0.18),t)
+    let depart=452.0*cruise(t,1.995,3.136)
+    let coach=plane(u,px,py,adv,0.842).at(697.0-depart,723.0).zoom(1.58)
+    let train=lens(-0.126+0.163*follow,0.0,1802.0).panel(coach,0.0)
+    let open=ease(t,0.082,0.579)-ease(t,1.562,1.952)
+    streetcar(mut s,train.at(-1444.0,0.0),-depart/1316.0,open)
+    stop_clock(mut s,plane(u,px,py,adv,0.967).at(1374.0,181.0),t+11.0)
+    let x=hop_x(t)
+    let k=0.729+0.276*ease(t,0.653,1.57)
+    let land=618.0+220.0*ease(t,0.685,1.419)
+    let h=hop_height(t)
+    let floor=c.at(x,land).zoom(k)
+    let r=hop_pose(t,x,h,k)
+    let b=floor.at(0.0,-h)
+    let body=b.rot(r.torso)
+    let shadow=0.143+0.37*hop-0.18*arc(hop)
+    o(mut s,floor,over(0x2a1f29,shadow),7.0,1.0,128.0+79.0*arc(hop),15.0)
+    contact(mut s,floor,r.fore,h)
+    contact(mut s,floor,r.rear,h)
     bot(mut s,b,t,r)
-    head_hold(mut s,b,t,1.0,shrink,yaw)
+    socket(mut s,body,t,0.39+0.67*arc(hop)-0.297*bounce)
+    head_hold(mut s,body,t,1.0,r)
     if t<0.66 {
         let edge=train.at(0.0,-63.0).scale(-1.0,1.0)
         door_leaf(mut s,edge.at(102.0*open,0.0),open)
         door_leaf(mut s,edge.at(-102.0*open,0.0).scale(-1.0,1.0),open)
     }
-    if t>1.39 && t<1.87 {
-        dust(mut s,c.at(927.0,842.0),ramp(t,1.39,1.92),411u64)
-        spark(mut s,c.at(1028.0,842.0).scale(0.88,0.3),ramp(t,1.41,1.68),17u64,CLOUD)
-    }
-    if t>2.0 { alerts(mut s,b.at(-115.0,-270.0).rot(PI),pulse(t,2.11,2.27,2.48)) }
+    dust(mut s,c.at(930.0,837.0),(t-1.419)/0.543,411u64)
+    spark(mut s,c.at(941.0,837.0).scale(0.88,0.3),(t-1.419)/0.274,17u64,CLOUD)
+    alerts(mut s,body.at(-115.0,-270.0).rot(PI),pulse(t,2.093,2.249,2.487))
     rush(mut s,p,t*0.21,6u64)
 }

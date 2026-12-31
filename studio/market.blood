@@ -1,9 +1,9 @@
 namespace tram
 
 fn cloth(mut s:[u32],p:Pen,i:u64,t:f64) {
-    let v=p.rot(0.06*beat(t*0.73+i.to_f64())-0.1)
+    let v=p.rot(0.06*beat(t*0.93+i.to_f64()*0.211)-0.1)
     let c=if i%4u64==1u64 {0x78b7c6u32} else {LIGHT}
-    let e=12.0*beat(t*1.2+i.to_f64())
+    let e=12.0*beat(t*1.27+i.to_f64()*0.159)
     if i%3u64==1u64 {
         sh(mut s,v,c,1.8,[-91.0,2.0,87.0,-4.0,96.0,141.0,75.0+e,239.0,-40.0,216.0,-95.0+e,249.0,-99.0,144.0])
         tri(mut s,v,mix(c,0x98728d,0.32),-90.0,3.0,-53.0,217.0,-91.0+e,234.0)
@@ -18,15 +18,20 @@ fn cloth(mut s:[u32],p:Pen,i:u64,t:f64) {
     for j in 0..2u64 {rect(mut s,p,0xb76c40,-71.0+126.0*j.to_f64(),-18.0,9.0,34.0,2.0)}
 }
 fn laundry(mut s:[u32],p:Pen,t:f64) {
-    let snag=pulse(t,0.48,0.91,1.51)
-    let a=p.local(800.0,461.0,0.035+0.09*snag,1.08+0.09*snag).at(-800.0,-450.0)
-    street(mut s,a,t,t*1108.0+1184.0)
-    let u=ease(t,0.61,1.17)
-    let f=2.0*t-0.36*u
-    let b=a.at(582.0+t*138.0,802.0)
+    let snag=pulse(t,0.377,0.837,1.431)
+    let tug=recoil(t,0.805,2.05,4.5)
+    let a=p.local(800.0,456.0-23.0*snag+9.0*tug,0.024+0.073*snag-0.037*tug,1.084+0.061*snag-0.036*t).at(-800.0,-468.0)
+    let f=2.0*t-0.118*snag
+    let bx=543.0+153.0*t+45.0*snag-48.0*tug
+    street(mut s,a,t,1184.0+(660.0*f+543.0-bx)*1.035)
+    let b=a.at(bx,802.0)
     let q0=run_pose(f,true)
-    let r=Act{frock:u,hand:toe_blend(q0.hand,foot(-164.0,-283.0,2.64),snag),other:toe_blend(q0.other,foot(198.0,-227.0,-2.5),snag),spread:snag,pose:snag,torso:0.28-0.41*snag,..q0}
-    o(mut s,b,over(0x513349,0.5),-34.0,11.0,219.0,21.0)
+    let rise=38.0*pulse(t,0.547,0.861,1.096)+31.0*tug
+    let h=height_run(f)+rise
+    let r=Act{frock:if t<0.821 {0.0} else {1.0},hand:reach(q0.hand,foot(-164.0,-283.0,2.64),snag,-37.0,-54.0),
+        other:reach(q0.other,foot(198.0,-227.0,-2.5),pulse(t,0.284,0.711,1.368),snag*38.0,-62.0),
+        spread:snag,pose:snag,torso:q0.torso-0.33*snag-0.285*tug,turn:0.74-0.49*snag+0.096*beat(f),..q0}
+    footprint(mut s,b,h,r)
     scuff(mut s,b,f)
     let x=1560.0-t*1154.0
     let v=a.at(x,146.0)
@@ -36,20 +41,22 @@ fn laundry(mut s:[u32],p:Pen,t:f64) {
         if h+x< -440.0 || h+x>2035.0 || j==5u64 || j==6u64 {continue}
         cloth(mut s,v.local(h,75.0-0.000058*h*h,-0.00019*h,1.09),j,t)
     }
-    let k=1.0-ease(t,0.6,1.28)
-    if k>0.06 {
-        let dress=a.local(lerp(x,723.0,u),225.0+205.0*u,0.17+1.4*u,1.18+0.3*u)
-        skirt(mut s,dress.at(0.0,70.0),t,k)
+    let carry=b.at(0.0,-h)
+    bot(mut s,carry,t,r)
+    if t<0.821 {
+        let join=ease(t,0.472,0.832)
+        let fall=lerp(220.0,802.0-h-69.0,join)
+        let dress=a.local(lerp(x,bx,join),fall,lerp(0.131,r.torso,join)-0.204*arc(join),1.0+0.17*(1.0-join))
+        skirt(mut s,dress.at(0.0,69.0),t,1.0)
         for i in 0..2u64 {
             let y=114.0*(i.to_f64()-0.5)
-            ln(mut s,dress,INK,0.0,-73.0,y,-4.0,3.0)
+            ln(mut s,dress,INK,0.0,-73.0,y,-4.0,3.0*(1.0-join))
             rect(mut s,dress,ROOF,y-5.0,-20.0,10.0,35.0,2.0)
         }
     }
-    bot(mut s,b.at(0.0,-height_run(f)-49.0*snag),t,r)
     // A striped towel sweeps the lens as the dress catches.
-    let h=a.local(2250.0-2087.0*t,17.0,0.12*beat(t),3.24)
-    if t<1.37 {cloth(mut s,h,4u64,t)}
+    let towel=a.local(2472.0-2140.0*t,17.0,0.095*beat(t),3.24)
+    if t<1.58 {cloth(mut s,towel,4u64,t)}
     spark(mut s,a.at(741.0,420.0),(t-0.88)/0.56,16u64,CLOUD)
     for j in 0..12u64 {
         let z=(t-0.8).max(0.0)
@@ -66,15 +73,15 @@ fn spoke(mut s:[u32],p:Pen,t:f64) {
     ring(mut s,p,0x4b3532,0.0,0.0,91.0,4.0)
     dot(mut s,p,0x91633f,0.0,0.0,81.0)
     dot(mut s,p,0x523333,0.0,0.0,76.0)
-    for i in 0..13u64 {
-        let b=p.rot(i.to_f64()*TAU/13.0+t)
-        q(mut s,b,0xc57d46,-5.0,0.0,5.0,0.0,4.0,84.0,-4.0,84.0)
+    for i in 0..9u64 {
+        let b=p.rot(i.to_f64()*TAU/9.0+t)
+        q(mut s,b,if i==0u64 {0xf1a74e} else {0xc57d46},-5.0,0.0,5.0,0.0,4.0,84.0,-4.0,84.0)
         ln(mut s,b,0xffca7e,-4.0,19.0,-3.0,74.0,2.0)
     }
     joint(mut s,p,0.0,0.0,22.0,RUST)
     bow(mut s,p,0xf8c471,3.0,-80.0,-22.0,-68.0,-72.0,-13.0,-82.0)
 }
-fn binwood(mut s:[u32],p:Pen,t:f64) {
+fn binwood(mut s:[u32],p:Pen) {
     for j in 0..3u64 {
         let h=p.at(0.0,-44.0+j.to_f64()*40.0)
         let c=if j==0u64 {0xe6a15fu32} else {0xbe6936u32}
@@ -98,20 +105,6 @@ fn binwood(mut s:[u32],p:Pen,t:f64) {
     fruit(mut s,v,5u64)
     ln(mut s,v,RED,-48.0,-28.0,48.0,-28.0,4.0)
     ln(mut s,v,RED,-48.0,27.0,48.0,27.0,4.0)
-    spoke(mut s,p.at(-67.0,122.0),t*11.0)
-}
-fn crate_back(mut s:[u32],p:Pen,t:f64) {
-    spoke(mut s,p.at(110.0,110.0).zoom(0.95),t*11.0)
-    rect(mut s,p,0x68322d,-253.0,-83.0,477.0,165.0,4.0)
-    rod(mut s,p,INK,182.0,33.0,400.0,69.0,22.0)
-    rod(mut s,p,0xc88249,182.0,33.0,399.0,69.0,16.0)
-    ln(mut s,p,0xf8b864,218.0,36.0,397.0,65.0,4.0)
-    rect(mut s,p,0xb8794f,-248.0,-88.0,473.0,19.0,3.0)
-    for j in 0..58u64 {
-        let x= -227.0+41.0*(j%12u64).to_f64()+11.0*rnd(j+73u64)
-        let y= -95.0+(j/12u64).to_f64()*29.0+7.0*beat(4.0*t+rnd(j))
-        fruit(mut s,p.local(x,y,rnd(j+109u64)*5.0,1.26),j)
-    }
 }
 fn broom(mut s:[u32],p:Pen) {
     rect(mut s,p,0xc88146,-9.0,-337.0,18.0,663.0,3.0)
@@ -124,48 +117,19 @@ fn broom(mut s:[u32],p:Pen) {
     }
     rect(mut s,p,0xb6362c,-57.0,305.0,109.0,29.0,3.0)
 }
-fn ride(mut s:[u32],p:Pen,t:f64,bounce:f64,steer:f64,dress:f64) {
-    let f=beat(3.6*t)
-    let down=165.0+28.0*bounce+f*12.0
-    let a=p.at(-27.0+24.0*beat(t),-down)
-    let goal=foot(175.0,-152.0,-1.66)
-    let e=foot(126.0,-21.0,-1.31)
-    let h=toe_blend(foot(-228.0,-221.0+60.0*f,2.39+0.37*f),e,steer)
-    let m=toe_blend(foot(258.0,-211.0-51.0*f,-2.34-f*0.26),goal,steer)
-    let d=Act{lost:true,turn:0.28,torso:0.12*beat(1.62*t),fore:foot(-136.0,down-32.0,0.03),rear:foot(125.0,down-28.0,-0.12),hand:h,other:m,spread:1.0-steer,pose:1.0-steer,wind:1.26,frock:dress,slip: -0.48+0.22*f}
-    crate_back(mut s,p,t)
-    let st=a.rot(d.torso)
-    let stick=st.local(159.0+(1.0-steer)*405.0,-102.0,-0.6+0.91*steer,1.0)
-    if steer>0.0 {broom(mut s,stick)}
-    bot(mut s,a,t,d)
-    if steer>0.93 {
-        hand(mut s,st.local(183.0,-150.0,-1.56,1.1),0.02)
-        hand(mut s,st.local(127.0,-22.0,-1.25,1.16),0.03)
-    }
-    for j in 0..14u64 {
-        let x= -238.0+35.0*j.to_f64()
-        let y= -36.0+7.0*beat(t*4.0+rnd(j))-64.0*bounce*rnd(23u64+j)
-        fruit(mut s,p.local(x,y,rnd(j+91u64)*4.0,1.17),j)
-    }
-    binwood(mut s,p,t)
-    if steer>0.5 {
-        let bottom=stick.at(0.0,238.0)
-        if bottom.y>p.y+145.0*p.k {spark(mut s,bottom.scale(0.97,0.36),cyc(t*5.0),9u64,HONEY)}
-    }
-}
 fn blind(mut s:[u32],p:Pen,t:f64) {
-    let a=p.local(816.0,438.0,0.04*beat(t*0.62),1.09).at(-800.0,-450.0)
+    let a=p.local(816.0,438.0,0.028*beat(t*0.621),1.08+0.071*beat(0.18*t)).at(-800.0,-459.0)
     let crash=pulse(t,1.24,1.41,1.94)
     let h=pulse(t,0.32,1.24,2.49)
-    street(mut s,a,t,-1187.0*t)
+    street(mut s,a,t,-1192.0*t)
     if t<1.1 {
         let pose=run_pose(2.0*t,true)
-        let b=a.at(1127.0+61.0*beat(t),792.0).scale(-0.86,0.86)
-        o(mut s,b,over(DARK,0.4),0.0,2.0,186.0,17.0)
+        let b=a.at(1198.0-21.0*t+37.0*beat(t*0.838),792.0).scale(-0.86,0.86)
+        footprint(mut s,b,height_run(2.0*t),pose)
         bot(mut s,b.at(0.0,-height_run(t*2.0)),t,Act{frock:1.0,..pose})
     } else {
-        let b=a.at(1187.0,624.0+7.0*beat(3.0*t)).scale(-0.67,0.67)
-        ride(mut s,b,t,0.0,0.0,1.0)
+        let b=a.at(1163.0-188.0*(t-2.0),626.0+7.0*beat(3.0*t)).scale(-0.67,0.67)
+        ride(mut s,b,t,0.13,-1.0,1.0,-0.17,12.0*t)
         orange_rain(mut s,a,t-1.44,11u64,true)
     }
     // Express tram runs across the only sightline.
@@ -174,17 +138,21 @@ fn blind(mut s:[u32],p:Pen,t:f64) {
         streetcar(mut s,train.at(-2916.0*j.to_f64(),0.0).zoom(1.8),t,0.0)
     }
     if t>0.19 && t<2.19 {rush(mut s,p,2.0*t,35u64)}
-    let cabin=p.at(13.0*crash*beat(t*9.0),9.0*crash*beat(t*7.0))
+    let cabin=plane(p,-59.0*ease(t,-0.268,2.86)+18.0*h,19.0*crash,0.03*h,1.38).at(8.0*crash*beat(t*8.0),7.0*crash*beat(t*7.0))
     box(mut s,cabin,JADE,-64.0,-90.0,199.0,1090.0)
     box(mut s,cabin,0x943f2a,97.0,-44.0,59.0,998.0)
     box(mut s,cabin,HONEY,134.0,-44.0,6.0,998.0)
     q(mut s,cabin,0x723934,-80.0,697.0,1792.0,782.0,1773.0,1024.0,-128.0,1014.0)
     q(mut s,cabin,0xe88d54,-80.0,697.0,1792.0,782.0,1769.0,888.0,-113.0,816.0)
     ln(mut s,cabin,CLOUD,-24.0,703.0,1748.0,786.0,7.0)
-    let v=cabin.local(396.0+76.0*h,514.0-crash*79.0,0.05+0.18*h-0.34*crash,2.92)
-    o(mut s,cabin,0x763723,410.0,745.0,303.0,31.0)
+    let tilt=0.026+0.21*h-0.41*crash+0.11*recoil(t,1.606,2.87,4.67)
+    let yaw=0.68+0.239*h-0.125*crash-0.073*beat(t*0.682)
+    let cx=403.0+76.0*h-21.0*crash
+    let lid= -0.49*crash
+    let v=cabin.local(cx,733.0-support(t,tilt,yaw,lid,82.0)*2.79-67.0*crash,tilt,2.79)
+    o(mut s,cabin,0x763723,cx,740.0,273.0-65.0*crash,21.0)
     spring(mut s,v,0.0,80.0,20.0,38.0)
-    head(mut s,v,t,0.87,-0.49*crash,0.85*pulse(t,1.26,1.32,1.39),h,0.13+crash)
+    head(mut s,v,t,yaw,lid,0.85*pulse(t,1.26,1.32,1.39),h,0.13+crash)
     spark(mut s,a.at(1182.0,379.0).zoom(2.0),(t-1.28)*3.22,17u64,HONEY)
     bolts(mut s,a.at(1121.0,321.0),t-1.33)
     alerts(mut s,p.local(734.0,376.0,-0.29,1.66),pulse(t,1.28,1.42,2.22))
@@ -193,5 +161,5 @@ fn chase(mut s:[u32],p:Pen,t:f64) {
     if t<14.0 {bakery(mut s,p,t-11.75)}
     else if t<16.0 {wedding(mut s,p,t-14.0)}
     else if t<18.5 {laundry(mut s,p,t-16.0)}
-    else {blind(mut s,p,t-18.5)}
+    else {blind(mut s,p.at(1600.0,0.0).scale(-1.0,1.0),t-18.5)}
 }

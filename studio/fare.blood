@@ -15,37 +15,52 @@ fn skylight(mut s:[u32],p:Pen,t:f64) {
     }
 }
 fn offer(mut s:[u32],p:Pen,t:f64) {
-    let r=ease(t,0.25,0.89)
-    let g=ease(t,0.66,1.12)
-    let v=ease(t,1.11,1.37)
-    let h=ease(t,1.48,1.98)
-    let q0=beat(t*0.7)
-    let c=p.local(800.0,450.0,-0.026+0.023*h,1.065+0.235*h).at(-803.0,-431.0+84.0*v)
+    let proffer=ease(t,-0.047,0.745)
+    let listen=ease(t,0.362,0.916)
+    let tug=recoil(t,0.618,3.1,5.7)
+    let see=ease(t,1.015,1.374)
+    let tip=recoil(t,1.205,2.26,4.1)
+    let aim=ease(t,1.27,2.204)
+    let advance=0.034*t+0.17*cruise(t,1.109,1.841)
+    let car=p.local(800.0,450.0,-0.032+0.018*t+0.013*tip,1.055).at(-800.0,-450.0)
+    let c=plane(car,3.0+23.0*proffer-38.0*aim,-5.0-23.0*t-53.0*see+26.0*aim,advance,1.0)
     inside(mut s,c,t,595.0+t*827.0)
     skylight(mut s,c,t)
-    let b=c.local(1310.0-89.0*r+67.0*v,517.0+13.0*q0+21.0*r,-0.10*r+0.18*v,1.44).scale(-1.0,1.0)
-    conductor(mut s,b,t-0.4,0.03+1.0*v-0.53*h,0.25*r-0.42*v)
-    let m=0.5*pulse(t,0.13,0.19,0.27)+pulse(t,1.15,1.21,1.3)
-    let a=c.local(452.0-42.0*g,458.0+2.0*beat(3.0*t)-9.0*g,0.08-0.28*r-0.25*v+0.2*h,1.79)
-    o(mut s,c,0x742e2c,449.0-42.0*g,615.0,165.0,15.0)
-    head(mut s,a,t,0.68-0.44*v,-0.49+0.5*v,m,0.7+0.3*g-1.71*v,-0.23)
-    let descend=ease(t,0.73,1.2)
-    let w=c.at(735.0+22.0*v+24.0*h, -177.0+476.0*descend+27.0*arc(ramp(t,1.13,1.48))+35.0*h).zoom(1.85)
+    let nod=0.06*beat(t*0.623)-0.119*proffer+0.18*see-0.12*aim+0.036*tip
+    let b=c.local(1310.0-93.0*proffer+82.0*see-74.0*aim,509.0+13.0*beat(t*0.73)+32.0*proffer-15.0*see,nod,1.44).scale(-1.0,1.0)
+    conductor(mut s,b,t-0.4,0.03+1.06*see-0.53*aim,0.25*proffer-0.42*see+0.11*aim)
+    // The case rocks about its lowest corner on the sill. The lamps
+    // notice the arriving hand before the inspector leans away.
+    let m=0.5*pulse(t,0.13,0.19,0.27)+pulse(t,1.127,1.215,1.32)
+    let yaw=0.68+0.17*listen-0.686*ease(t,0.821,1.194)+0.271*aim
+    let eye= -0.47+0.34*listen-0.54*see+0.55*aim
+    let tilt=0.078-0.268*proffer+0.041*tug-0.177*see-0.094*tip+0.232*aim
+    let x=452.0-42.0*listen+14.0*see+23.0*aim
+    let a=c.local(x,608.0-1.79*support(t,tilt,yaw,eye,0.0),tilt,1.79)
+    o(mut s,c,over(WINE,0.51),x-53.0*see,613.0,156.0-81.0*tilt.abs(),11.0)
+    head(mut s,a,t,yaw,eye,m,0.7+0.3*listen-1.71*see+1.03*aim,-0.23+0.48*tip)
+    let descend=ease(t,0.623,1.247)
+    let wx=704.0+53.0*descend+16.0*tip+11.0*aim
+    let wy= -188.0+528.0*descend+46.0*tip+21.0*aim
+    let w=c.at(wx,wy).zoom(1.85)
     piston(mut s,w,pt(-98.0,-345.0),pt(-41.0,-125.0),15.0,RUST)
     casing(mut s,w,pt(-41.0,-125.0),pt(0.0,0.0),28.0,TOMATO)
     joint(mut s,w,-41.0,-125.0,20.0,FIRE)
     joint(mut s,w,0.0,0.0,13.0,WINE)
     bow(mut s,w,INK,2.2,-107.0,-383.0,-152.0,-127.0,0.0,0.0)
-    let y=w.rot(-0.75-0.65*v+0.21*beat(2.0*t)*arc(ramp(t,0.88,1.61)))
-    ticket(mut s,y.at(0.0,50.0).rot(0.08),false)
+    let turn= -0.67-0.934*ease(t,0.993,1.756)-0.32*tip+0.078*aim
+    let y=w.rot(turn)
+    ticket(mut s,y.at(0.0,50.0).rot(0.06-0.113*aim),false)
     hand(mut s,y,0.13)
-    let angle=0.16+0.12*g-0.16*v+0.15*h
-    punch(mut s,c.local(1521.0-495.0*r+151.0*v-133.0*h,619.0-62.0*r-63.0*v-76.0*h,PI+angle,1.37).scale(1.0,-1.0),pulse(t,0.51,0.62,0.73)*0.5)
+    let angle=0.16+0.109*listen-0.24*see+0.07*aim+0.043*tug
+    let px=1336.0-513.0*proffer+219.0*see-188.0*aim-12.0*tug
+    let py=585.0-73.0*proffer-71.0*see-81.0*aim-11.0*tug+16.0*tip
+    punch(mut s,c.local(px,py,PI+angle,1.37).scale(1.0,-1.0).at(-134.0,8.0),pulse(t,0.494,0.618,0.735)*0.64)
     alerts(mut s,c.local(1000.0,219.0,-0.25,1.08),pulse(t,1.09,1.21,1.59))
 }
 fn chad(mut s:[u32],p:Pen,t:f64) {
     let u=ramp(t,0.0,0.75)
-    let a=p.local(800.0-297.0*u+51.0*beat(u),442.0-924.0*u+1355.0*u*u,6.08*u,0.01+3.44*u)
+    let a=p.local(-343.0*u+68.0*beat(u),-1002.0*u+1566.0*u*u,6.08*u,1.29/(1.0-0.756*u))
     let c=a.scale(1.0,0.042+0.95*(2.0*TAU*u).cos().abs())
     o(mut s,c,INK,-1.0,2.0,43.0,44.0)
     o(mut s,c,0xf5a63a,0.0,0.0,42.0,43.0)
@@ -54,23 +69,28 @@ fn chad(mut s:[u32],p:Pen,t:f64) {
     ln(mut s,c,OX,-12.0,-4.0,14.0,-4.0,5.0)
 }
 fn stamp(mut s:[u32],p:Pen,t:f64) {
-    let u=ease(t,0.01,0.33)
-    let stampede=pulse(t,0.31,0.50,0.65)
-    let k=ease(t,0.65,1.19)
-    let a=p.local(801.0,444.0,-0.038+0.06*stampede+0.073*k,1.0+0.31*stampede-0.08*k)
-    let skybox=p.at(735.0,588.0).zoom(1.84).at(-840.0,-280.0)
+    let approach=ease(t,-0.385,0.496)
+    let pressure=pulse(t,0.306,0.503,0.691)
+    let shock=recoil(t,0.503,4.6,8.5)
+    let lift=ease(t,0.521,1.417)
+    let camera=p.local(801.0,444.0,-0.062+0.115*t+0.034*shock,0.956+0.12*t+0.18*pressure+0.071*shock-0.19*lift)
+    let skybox=p.at(735.0-27.0*t,588.0+13.0*shock).zoom(1.84).at(-840.0,-280.0)
     inside(mut s,skybox,t,182.0+960.0*t)
     box(mut s,p,over(BLUE,0.26),-9.0,-9.0,1618.0,918.0)
-    let tab=a.at(-67.0+67.0*u-130.0*k,3.0*beat(t*2.0)).rot(0.032*beat(t*1.1))
+    // Both actors aim at the same moving point on the paper. Angle and
+    // approach are independent until the jaws lock onto the circular mark.
+    let hole=camera.at(68.0*(t-0.503)-19.0*shock,-12.0+23.0*t+17.0*shock)
+    let tab=hole.local(-182.0*(1.0-approach)-221.0*lift,-19.0*(1.0-approach)-23.0*shock+53.0*lift,0.048*beat(t*1.07)+0.186*lift,1.0)
     let tip=tab.at(-507.0,18.0).rot(-PI*0.5)
     casing(mut s,tip.zoom(9.6),pt(34.0,-122.0),pt(0.0,0.0),28.0,TOMATO)
-    ticket(mut s,tab.rot(-PI/2.0).zoom(12.43),t>=0.5)
-    hand(mut s,tip.zoom(9.6),0.28)
-    let cut=a.at(163.0-163.0*u+564.0*k,1.0-110.0*k).rot(0.06*beat(t*1.2)-0.29*k).scale(-5.94,5.94).at(-131.0,8.0)
-    punch(mut s,cut,stampede)
-    if t>=0.5 {
-        spark(mut s,a.zoom(1.71),(t-0.5)*3.2,31u64,LIGHT)
-        spark(mut s,a.zoom(2.4),(t-0.5)*2.4,21u64,HONEY)
-        chad(mut s,p,t-0.5)
+    let paper=lens(0.192-0.294*t,-0.092+0.223*shock-0.23*lift,1612.0).panel(tab,0.0)
+    ticket(mut s,paper.rot(-PI/2.0).zoom(12.43),t>=0.503)
+    hand(mut s,tip.zoom(9.6),0.24+0.11*(1.0-pressure))
+    let cut=hole.at(314.0*(1.0-approach)+713.0*lift,12.0*(1.0-approach)-167.0*lift)
+    punch(mut s,cut.rot(0.059*beat(t*1.23)-0.313*lift).scale(-5.94,5.94).at(-134.0,8.0),pressure)
+    if t>=0.503 {
+        spark(mut s,hole.zoom(1.71),(t-0.503)*3.2,31u64,LIGHT)
+        spark(mut s,hole.zoom(2.4),(t-0.503)*2.4,21u64,HONEY)
+        chad(mut s,p.at(799.0,443.0),t-0.503)
     }
 }

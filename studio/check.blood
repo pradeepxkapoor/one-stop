@@ -9,6 +9,58 @@ pub fn image(mut m:[u32], w:u64, h:u64, frame:u64) -> u64 {
     resolve(mut m,w,h,frame)
     w*h
 }
+// Sample more densely where foreground drawings cover the greatest distance
+// during an exposure. Only the sample count changes, never the shutter angle.
+fn shutter_power(f:u64)->u32 {
+    // The shoe insert, the pole across the cut and the orange at the lens.
+    if (f>=150 && f<210) || (f>=317 && f<341) || (f>=2088 && f<2115) {return 6}
+    // Whip pans, the spring, the roll back to the horizon and the mast.
+    if (f>=395 && f<442) || (f>=692 && f<709) || (f>=2178 && f<2214) || (f>=2364 && f<2412) {return 5}
+    // Running, the laundry, the market, the ramp, the catch and the spin.
+    if (f>=210 && f<395) || (f>=555 && f<600) || (f>=840 && f<1560) || (f>=1620 && f<2040) {return 4}
+    if (f>=2070 && f<2250) || (f>=2370 && f<2520) || (f>=2715 && f<2880) || f>=3525 {return 4}
+    3
+}
+fn exposure_time(frame:u64,l:u64,count:u64)->f64 {
+    (frame.to_f64()+0.27+0.46*(l.to_f64()+0.5)/count.to_f64())/60.0
+}
+// The 46% shutter stays inside a single frame, including at a cut. Each
+// sample evaluates the whole scene and contributes four subpixels per pixel.
+// Keep separate RB and G sums and round once, after the final subpixel.
+@export("motion")
+pub fn motion(mut m:[u32], w:u64, h:u64, frame:u64) -> u64 {
+    if w<16 || h<9 || frame>=3600 {return 0}
+    if m.len()/6/w<h || w%16!=0 || (w/16)*9!=h {return 0}
+    let p=root_pen(w*2,h*2)
+    let n=w*h
+    let power=shutter_power(frame)
+    let count=1u64<<power.to_u64()
+    for l in 0..count {
+        film(mut m,p,exposure_time(frame,l,count))
+        for j in 0..h {
+            let row=j*w
+            for i in 0..w {
+                let k=4*row+i*2
+                let a=m[k]
+                let b=m[k+1]
+                let c=m[k+w*2]
+                let d=m[k+w*2+1]
+                let rb=sum_rb(a,b,c,d)
+                let g=sum_g(a,b,c,d)
+                let q=n*4+row+i
+                if l==0 {
+                    m[q]=rb
+                    m[q+n]=g
+                } else {
+                    m[q]=m[q]+rb
+                    m[q+n]=m[q+n]+g
+                }
+            }
+        }
+    }
+    develop(mut m,w,h,frame,power+2)
+    n
+}
 fn film(mut s:[u32],p:Pen,t:f64) {
     wash(mut s,p,SKY)
     if t<11.75 {first(mut s,p,t)}

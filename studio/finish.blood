@@ -11,15 +11,30 @@ fn paper(c:u32,shade:f64,warm:f64)->u32 {
     let b=channel(c,shade-warm)
     (r<<16)|(g<<8)|b
 }
+// Two 16-bit lanes can hold 64 exposures of four white subpixels,
+// including the rounding bias (64 * 4 * 255 + 128 < 65536).
+fn sum_rb(a:u32,b:u32,c:u32,d:u32)->u32 {
+    (a&0xff00ff)+(b&0xff00ff)+(c&0xff00ff)+(d&0xff00ff)
+}
+fn sum_g(a:u32,b:u32,c:u32,d:u32)->u32 {
+    (a&0xff00)+(b&0xff00)+(c&0xff00)+(d&0xff00)
+}
+fn unpack_exposure(rb:u32,g:u32,shift:u32)->u32 {
+    let bias=1u32<<(shift-1)
+    (((rb+(bias<<16)+bias)>>shift)&0xff00ff)|(((g+(bias<<8))>>shift)&0xff00)
+}
 fn average(a:u32,b:u32,c:u32,d:u32)->u32 {
-    let u=(a&0xff00ff)+(b&0xff00ff)+(c&0xff00ff)+(d&0xff00ff)
-    let v=(a&0xff00)+(b&0xff00)+(c&0xff00)+(d&0xff00)
-    (((u+0x20002)>>2)&0xff00ff)|(((v+0x200)>>2)&0xff00)
+    unpack_exposure(sum_rb(a,b,c,d),sum_g(a,b,c,d),2)
 }
 fn resolve(mut s:[u32],w:u64,h:u64,frame:u64) {
+    finish_frame(mut s,w,h,frame/3,0)
+}
+fn develop(mut s:[u32],w:u64,h:u64,frame:u64,shift:u32) {
+    finish_frame(mut s,w,h,frame*2/15,shift)
+}
+fn finish_frame(mut s:[u32],w:u64,h:u64,f:u64,shift:u32) {
     let iw=w*2
     let n=w*h
-    let f=frame/3
     let m=1.0/w.to_f64()
     let k=1.0/h.to_f64()
     for j in 0..h {
@@ -33,9 +48,13 @@ fn resolve(mut s:[u32],w:u64,h:u64,frame:u64) {
             let g=scramble((ys+i).to_u32())
             let b=scramble((ly+i/6+f*8091).to_u32())
             let c=scramble((10001*(j/21)+i/31).to_u32())
-            let a=2*i+2*j*iw
-            let d=if i>0 && j>0 && i+1<w && j+1<h { a+((b>>4)&1).to_u64()+((b>>3)&1).to_u64()*iw } else {a}
-            let r=average(s[a],s[d+1],s[d+iw],s[a+iw+1])
+            let r=if shift>0 {
+                unpack_exposure(s[n*4+base+i],s[n*5+base+i],shift)
+            } else {
+                let a=2*i+2*j*iw
+                let d=if i>0 && j>0 && i+1<w && j+1<h { a+((b>>4)&1).to_u64()+((b>>3)&1).to_u64()*iw } else {a}
+                average(s[a],s[d+1],s[d+iw],s[a+iw+1])
+            }
             let grit=((g&63).to_f64()+(g>>26).to_f64()-63.0)*0.26
             let bleed=((b>>24).to_f64()-128.0)*0.021+((c&255).to_f64()-128.0)*0.014
             let dust=if (g&1023)==50 {31.0} else {0.0}

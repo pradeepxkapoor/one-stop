@@ -1,0 +1,28 @@
+namespace tram
+
+// Cubic travel with incoming and outgoing velocities in units per second.
+// At shared knots the next segment inherits the previous tangent.
+fn pass(t:f64,a:f64,b:f64,x:f64,y:f64,v:f64,w:f64)->f64 {
+    let u=ramp(t,a,b)
+    let s=1.0-u
+    x+(y-x)*u*u*(3.0-2.0*u)+(b-a)*u*s*(s*v-u*w)
+}
+// Integral of a smooth transition from speed zero to one. Joining ramps
+// this way lets the camera or a wheel keep its accumulated displacement.
+fn cruise(t:f64,a:f64,b:f64)->f64 {
+    let u=ramp(t,a,b)
+    (b-a)*u*u*u*(1.0-0.5*u)+(t-b).max(0.0)
+}
+fn recoil(t:f64,start:f64,hz:f64,drag:f64)->f64 {
+    let d=(t-start).max(0.0)
+    beat(d*hz)*(-drag*d).exp()
+}
+// Offset the handle of a quadratic wrist trajectory from the direct line.
+fn reach(a:Toe,b:Toe,u:f64,x:f64,y:f64)->Toe {
+    let m=toe_blend(a,b,u)
+    Toe{x:m.x+x*arc(u),y:m.y+y*arc(u),..m}
+}
+fn sole(r:f64)->f64 {
+    let (s,c)=r.sin_cos()
+    (36.0*c+47.0*s).max(33.0*c+77.0*s).max(29.0*c+92.0*s).max(36.0*c-27.0*s).max(31.0*c-35.0*s)
+}

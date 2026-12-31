@@ -1,10 +1,12 @@
 namespace tram
 
 // Screen coordinates in composition units (1600 by 900). The final image is
-// supersampled. Local frames carry the complete affine transform and trim.
+// supersampled. A pen is a normalized homography. The bottom row (u,v,1)
+// lets the same strokes wrap over a receding plane or a turning box.
 struct Pen {
     a:f64, b:f64, c:f64, d:f64, x:f64, y:f64, k:f64
     w:u64, h:u64
+    u:f64=0.0, v:f64=0.0
 }
 @derive(Copy)
 struct Pt { x:f64, y:f64 }
@@ -14,23 +16,26 @@ fn root_pen(w:u64,h:u64)->Pen {
     Pen{a:k,b:0.0,c:0.0,d:k,x:0.0,y:0.0,k,w,h}
 }
 fn Pen.at(p:Pen,x:f64,y:f64)->Pen {
-    Pen{x:p.x+p.a*x+p.c*y,y:p.y+p.b*x+p.d*y,..p}
+    if p.u==0.0 && p.v==0.0 {return Pen{x:p.x+p.a*x+p.c*y,y:p.y+p.b*x+p.d*y,..p}}
+    let m=1.0/(1.0+p.u*x+p.v*y).max(0.001)
+    Pen{x:(p.x+p.a*x+p.c*y)*m,y:(p.y+p.b*x+p.d*y)*m,a:p.a*m,b:p.b*m,c:p.c*m,d:p.d*m,k:p.k*m,u:p.u*m,v:p.v*m,..p}
 }
 fn Pen.position(p:Pen,x:f64,y:f64)->Pt {
-    pt(p.x+p.a*x+p.c*y,p.y+p.b*x+p.d*y)
+    let m=if p.u==0.0 && p.v==0.0 {1.0} else {1.0/(1.0+p.u*x+p.v*y).max(0.001)}
+    pt((p.x+p.a*x+p.c*y)*m,(p.y+p.b*x+p.d*y)*m)
 }
 fn Pen.rot(p:Pen,angle:f64)->Pen {
     let (s,c)=angle.sin_cos()
-    Pen{a:p.a*c+p.c*s,b:p.b*c+p.d*s,c:p.c*c-p.a*s,d:p.d*c-p.b*s,..p}
+    Pen{a:p.a*c+p.c*s,b:p.b*c+p.d*s,c:p.c*c-p.a*s,d:p.d*c-p.b*s,u:p.u*c+p.v*s,v:p.v*c-p.u*s,..p}
 }
 fn Pen.zoom(p:Pen,k:f64)->Pen {
-    Pen{a:p.a*k,b:p.b*k,c:p.c*k,d:p.d*k,k:p.k*k.abs(),..p}
+    Pen{a:p.a*k,b:p.b*k,c:p.c*k,d:p.d*k,k:p.k*k.abs(),u:p.u*k,v:p.v*k,..p}
 }
 fn Pen.scale(p:Pen,x:f64,y:f64)->Pen {
-    Pen{a:p.a*x,b:p.b*x,c:p.c*y,d:p.d*y,k:p.k*(x*y).abs().sqrt(),..p}
+    Pen{a:p.a*x,b:p.b*x,c:p.c*y,d:p.d*y,k:p.k*(x*y).abs().sqrt(),u:p.u*x,v:p.v*y,..p}
 }
 fn Pen.shear(p:Pen,x:f64,y:f64)->Pen {
-    Pen{a:p.a+p.c*y,b:p.b+p.d*y,c:p.c+p.a*x,d:p.d+p.b*x,..p}
+    Pen{a:p.a+p.c*y,b:p.b+p.d*y,c:p.c+p.a*x,d:p.d+p.b*x,u:p.u+p.v*y,v:p.v+p.u*x,..p}
 }
 fn Pen.local(p:Pen,x:f64,y:f64,angle:f64,k:f64)->Pen {
     p.at(x,y).rot(angle).zoom(k)
@@ -107,10 +112,12 @@ fn span(mut s:[u32],p:Pen,c:u32,y:u64,left:f64,right:f64) {
 // Analytic affine ellipse using the conditional x centre and half width for each scanline.
 fn o(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,rx:f64,ry:f64) {
     let v=p.position(x,y)
-    let a=p.a*rx
-    let b=p.b*rx
-    let d=p.d*ry
-    let e=p.c*ry
+    // Local Jacobian of the projected plane at the centre of the ellipse.
+    let m=1.0/(1.0+p.u*x+p.v*y).max(0.001)
+    let a=(p.a-p.u*v.x)*rx*m
+    let b=(p.b-p.u*v.y)*rx*m
+    let d=(p.d-p.v*v.y)*ry*m
+    let e=(p.c-p.v*v.x)*ry*m
     let rr=b*b+d*d
     let h=rr.sqrt()
     if h<0.0001 || v.y < -h || v.y>p.h.to_f64()+h || v.x < -a.abs()-e.abs() || v.x>p.w.to_f64()+a.abs()+e.abs() {return}
@@ -181,7 +188,7 @@ fn tri(mut s:[u32],p:Pen,c:u32,a:f64,b:f64,d:f64,e:f64,f:f64,g:f64) {
     poly(mut s,p,c,[a,b,d,e,f,g])
 }
 fn box(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,w:f64,h:f64) {
-    if p.c==0.0 && p.b==0.0 {
+    if p.c==0.0 && p.b==0.0 && p.u==0.0 && p.v==0.0 {
         let a=p.position(x,y)
         let b=p.position(x+w,y+h)
         let t=(a.y.min(b.y)+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
@@ -241,6 +248,6 @@ fn gradient(mut s:[u32],p:Pen,c:u32,d:u32,y:f64,h:f64) {
     let count=(h*p.k/3.0).max(3.0).min(300.0).to_u32_sat().to_u64()
     let dh=h/count.to_f64()
     for i in 0..count {
-        box(mut s,p,mix(c,d,i.to_f64()/count.to_f64()),-500.0,y+i.to_f64()*dh,2600.0,dh+0.06)
+        box(mut s,p,mix(c,d,i.to_f64()/count.to_f64()),-1100.0,y+i.to_f64()*dh,3970.0,dh+0.06)
     }
 }

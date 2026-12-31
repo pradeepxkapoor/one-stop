@@ -43,7 +43,19 @@ fn engine(mut s:[u32],p:Pen,t:f64,r:Act) {
     screw(mut s,a,11.0,11.0,5.0)
     ln(mut s,a,0xff9450,-27.0,-18.0,31.0,-19.0,2.5)
     let x=21.0*r.turn
-    let v=a.at(0.0,-105.0)
+    // The boiler's painted front turns past a recessed, riveted return.
+    // Preserve the collar attachment as the near shoulder occludes it.
+    let theta=0.58*r.turn
+    let housing=a.at(0.0,-105.0)
+    let deep=16.0+30.0*theta
+    let rim=housing.at(-deep+18.0,0.0)
+    sh(mut s,rim,0x852d32,3.2,[-79.0,-46.0,-64.0,-68.0,-15.0,-73.0,18.0,-58.0,12.0,39.0,-23.0,64.0,-58.0,52.0,-75.0,29.0])
+    brush(mut s,rim,0xf58341,-75.0,-41.0,-71.0,25.0,3.8,1.6)
+    for i in 0..4u64 {
+        let y= -9.0+9.0*i.to_f64()
+        ln(mut s,rim,INK,-66.0,y,-36.0,y+2.0,4.0)
+    }
+    let v=lens(theta,0.071,693.0).panel(housing,24.0).scale(0.954,0.958)
     // Deep scoop at base of the orange boiler jacket.
     sh(mut s,v,0xf16a2d,3.5,[-86.0,-45.0,-72.0,-68.0,-39.0,-78.0,30.0,-76.0,64.0,-66.0,80.0,-52.0,77.0,6.0,69.0,44.0,43.0,65.0,28.0,53.0,5.0,51.0,-18.0,58.0,-34.0,74.0,-69.0,54.0,-80.0,33.0])
     poly(mut s,v,0xac392e,[-84.0,-43.0,-70.0,-60.0,-55.0,-62.0,-49.0,8.0,-25.0,39.0,40.0,27.0,72.0,10.0,68.0,43.0,44.0,62.0,29.0,49.0,-3.0,50.0,-33.0,72.0,-68.0,53.0,-78.0,29.0])
@@ -72,16 +84,18 @@ fn engine(mut s:[u32],p:Pen,t:f64,r:Act) {
     for i in 0..3u64 {
         ln(mut s,v,OX,11.0+i.to_f64()*6.0,36.0,8.0+i.to_f64()*6.0,43.0,3.0)
     }
-    let tp=v.at(36.0+16.0*r.turn,-46.0)
+    let tp=v.at(36.0+9.0*r.turn,-46.0)
     if r.ticketed {
-        ticket(mut s,tp.rot(0.18+r.slip+0.09*r.wind*beat(3.0*t)).at(0.0,19.0),r.punched)
+        let tab=tp.rot(0.18+r.slip+0.09*r.wind*beat(3.0*t))
+        box(mut s,tab,over(0x5f2533,0.34),-16.0,2.0,26.0,44.0)
+        ticket(mut s,tab.at(0.0,19.0),r.punched)
     }
     rect(mut s,tp,STEEL,-9.0,-4.0,20.0,7.0,2.0)
     ln(mut s,tp,LIGHT,-7.0,-2.0,7.0,-2.0,1.0)
 }
 fn skirt(mut s:[u32],p:Pen,t:f64,amt:f64) {
-    let k=p.at(0.0,-69.0).scale(1.0,amt)
     let a=beat(2.0*t)
+    let k=p.at(0.0,-69.0).rot(0.052*beat(t*2.36)).shear(0.107*beat(1.5*t),0.035*a).scale(1.0,amt*(0.945+0.055*beat(t*2.13)))
     sh(mut s,k,0xe45653,3.0,[-70.0,-63.0,-48.0,-83.0,-29.0,-15.0,32.0,-13.0,60.0,-81.0,78.0,-61.0,54.0,-28.0,51.0,-6.0,114.0,101.0,58.0,125.0,8.0,119.0,-69.0,136.0,-147.0,108.0,-203.0,112.0,-238.0,69.0,-143.0,70.0,-51.0,-9.0])
     tri(mut s,k,0xa73643,-146.0,105.0,-42.0,1.0,-62.0,91.0)
     tri(mut s,k,0xb33441,-25.0,9.0,3.0,116.0,-50.0,125.0)
@@ -108,51 +122,88 @@ fn bot(mut s:[u32],p:Pen,t:f64,r:Act) {
     leg(mut s,p,pt(-d,2.0),r.fore,true)
     engine(mut s,a,t,r)
     if r.frock>0.025 {skirt(mut s,a,t,r.frock)}
-    let h=if r.lost {22.0+8.0*beat(4.0*t)} else {44.0*r.neck}
-    let neck=a.at(8.0*r.turn,-172.0).rot(r.rock)
+    let h=if r.lost {22.0+6.0*beat(4.0*t)+3.0*beat(2.33*t)} else {44.0*r.neck}
+    let neck=a.at(12.0*r.turn,-172.0).rot(r.rock)
     spring(mut s,neck,0.0,2.0,h,39.0)
     if !r.lost {
         head(mut s,neck.at(0.0,-h-61.0).rot(r.chin),t,r.yaw,r.eye,r.blink,r.voice,r.wind)
     }
     if r.gone {joint(mut s,a,rr.x,rr.y,31.0,OX)}
-    if !r.bare {arm(mut s,a,t,rf,r.hand,true,r.spread,r.elbow)}
+    if !r.bare {
+        o(mut s,a,over(0x5c2932,0.42),rf.x+1.0,rf.y+9.0,31.0,30.0)
+        arm(mut s,a,t,rf,r.hand,true,r.spread,r.elbow)
+    }
 }
-fn height_run(cycle:f64)->f64 {
-    272.0-13.0*beat((cycle-0.01)*2.0)
+// The stance lasts 30% of a stride. The hip sinks into it, then the toe
+// rolls off. The swing splines share both endpoints and tangents, including
+// across the cycle boundary. One full cycle advances 660 drawing units.
+fn height_run(c:f64)->f64 {
+    265.0-14.7*beat((c+0.012)*2.0)-1.9*beat(4.0*c)
 }
-// Offset both feet by exactly half of the stride. During the contact
-// interval the foot moves backward at the forward speed of the chassis.
 fn step(c:f64)->Toe {
     let b=cyc(c)
-    let y=height_run(c)-36.0
-    if b<0.32 {
-        let t=b/0.32
-        return foot(84.0-211.0*t,y-31.0*ease(t,0.5,1.0),-0.11+0.11*ease(t,0.0,0.25)+0.41*ease(t,0.5,1.0))
-    }
-    if b<0.57 {
-        let t=(b-0.32)/0.25
-        return foot(-127.0-49.0*t-34.0*arc(t),214.0-126.0*t-10.0*arc(t),0.41+0.85*t)
-    }
-    if b<0.79 {
-        let t=(b-0.57)/0.22
-        return foot(-176.0+230.0*ease(t,-0.08,1.12),88.0+36.0*t+22.0*arc(t),1.26-0.87*t)
-    }
-    let t=(b-0.79)/0.21
-    foot(54.0+30.0*t+87.0*arc(t),124.0+114.0*t-8.0*arc(t),0.39-0.50*t-0.56*arc(t))
+    let r=if b<0.30 {
+        -0.11*(1.0-ease(b,0.0,0.061))+0.43*ease(b,0.164,0.30)
+    } else if b<0.54 {pass(b,0.30,0.54,0.43,1.24,0.0,-0.45)}
+    else if b<0.86 {pass(b,0.54,0.86,1.24,-0.48,-0.45,-1.6)}
+    else {pass(b,0.86,1.0,-0.48,-0.11,-1.6,0.0)}
+    let x=if b<0.30 {
+        82.0-660.0*b+14.0*ease(b,0.164,0.30)
+    } else if b<0.515 {pass(b,0.30,0.515,-102.0,-182.0,-660.0,0.0)}
+    else if b<0.72 {pass(b,0.515,0.72,-182.0,-31.0,0.0,1250.0)}
+    else if b<0.887 {pass(b,0.72,0.887,-31.0,133.0,1250.0,0.0)}
+    else {pass(b,0.887,1.0,133.0,82.0,0.0,-660.0)}
+    let lift=if b<0.30 {0.0}
+    else if b<0.53 {pass(b,0.30,0.53,0.0,91.0,0.0,10.0)}
+    else if b<0.77 {pass(b,0.53,0.77,91.0,78.0,10.0,92.0)}
+    else if b<0.88 {pass(b,0.77,0.88,78.0,89.0,92.0,-78.0)}
+    else {pass(b,0.88,1.0,89.0,0.0,-78.0,0.0)}
+    foot(x,height_run(c)-sole(r)-lift,r)
 }
 fn pump(x:f64,f:f64,w:f64)->Toe {
     let a=f*1.04-0.23
-    let b=a+1.43+0.14*w
-    foot(x+99.0*a.sin()+119.0*b.sin(),-135.0+99.0*a.cos()+119.0*b.cos(),-b)
+    let b=a+1.43+0.19*w
+    foot(x+99.0*a.sin()+119.0*b.sin(),-135.0+99.0*a.cos()+119.0*b.cos(),-b-0.18*w)
 }
 fn run_pose(c:f64,lost:bool)->Act {
-    let f=beat(c-0.105)
-    let b=beat(2.0*c)
+    let f=beat(c-0.095)
+    let b=beat(2.0*c-0.072)
     let w=beat(c-0.34)
-    Act{fore:step(c),rear:step(c+0.5),hand:pump(-38.83+8.55*f,f,w),other:pump(38.83-8.55*f,-f,-w),torso:0.26+0.051*b,turn:0.81+0.15*f,neck:1.0-0.17*b,chin:-0.23+0.05*b,eye:0.35,wind:1.14,yaw:0.88,voice:0.65,spread:0.14,pose:0.12,lost,second:-1.0,slip: -0.58+0.20*w}
+    let lag=beat(c*2.0-0.24)
+    let turn=0.765+0.181*f
+    let u=85.0-57.0*turn
+    Act{fore:step(c),rear:step(c+0.5),hand:pump(-u,f,w),other:pump(u,-f,-w),
+        torso:0.255+0.063*b,turn,neck:1.0-0.133*lag,chin:-0.235-0.063*lag,
+        rock:-0.055*beat(c*2.0-0.16),eye:0.35,wind:1.14+0.15*lag,
+        yaw:0.88+0.06*w,voice:0.65+0.15*b,spread:0.16+0.09*w,pose:0.12,lost,
+        second:-1.0,slip: -0.58+0.20*w+0.18*lag}
 }
 fn toe_blend(a:Toe,b:Toe,t:f64)->Toe {
     Toe{x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),r:lerp(a.r,b.r,t),k:lerp(a.k,b.k,t)}
+}
+// The sole contact travels with the foot. As the heel lifts its contact
+// patch narrows and fades, leaving the longer shadow of the chassis.
+fn contact(mut s:[u32],p:Pen,f:Toe,h:f64) {
+    let gap=(h-f.y-sole(f.r)).max(0.0)
+    let k=1.0-ease(gap,0.0,91.0)
+    if k<0.005 {return}
+    let x=f.x+25.0+44.0*(f.r*3.0).min(1.0).max(-1.0)
+    o(mut s,p,over(0x542332,0.29*k),x,1.0,69.0+0.29*gap,6.0+0.09*gap)
+    if gap<13.0 {o(mut s,p,over(INK,0.63*(1.0-gap/13.0)),x,0.0,56.0-35.0*sat(f.r*3.0),3.0)}
+}
+fn footprint(mut s:[u32],floor:Pen,h:f64,r:Act) {
+    let dark=1.0-0.61*ease(h,273.0,527.0)
+    let x= -0.26*h
+    let y=0.046*h
+    o(mut s,floor,over(0x722339,0.18*dark),x,y,221.0,23.0)
+    o(mut s,floor,over(0x421f33,0.29*dark),x,y,173.0,17.0)
+    let a=floor.at(x-31.0,y+1.0).shear(-0.65,0.0)
+    if !r.lost {
+        let l= -93.0+132.0*r.torso
+        q(mut s,a,over(0x3a2131,0.31*dark),l-69.0,3.0,l+56.0,-5.0,l+64.0,17.0,l-66.0,27.0)
+    }
+    contact(mut s,floor,r.fore,h)
+    contact(mut s,floor,r.rear,h)
 }
 fn run(mut s:[u32],p:Pen,t:f64,c:f64,lost:bool) {
     bot(mut s,p.at(0.0,-height_run(c)),t,run_pose(c,lost))

@@ -38,89 +38,176 @@ fn shadecloth(mut s:[u32],p:Pen,t:f64,open:f64,wind:f64) {
         ln(mut s,c,INK,303.0,y+47.0,299.0,133.0,3.6)
     }
 }
-fn cords(mut s:[u32],p:Pen,b:Pt,l:Pt,r:Pt) {
-    let stamp=p.at(b.x,b.y)
-    let l0=pt(l.x-b.x,l.y-b.y)
-    let r0=pt(r.x-b.x,r.y-b.y)
-    for j in 0..4u64 {
-        let x= -546.0+364.0*j.to_f64()
-        let v=if j<2u64 {l0} else {r0}
-        ln(mut s,stamp,INK,x,134.0,v.x,v.y,6.0)
-        ln(mut s,stamp,0xffdf92,x+1.0,134.0,v.x+1.0,v.y,2.0)
+// A continuous shot from the catch to the skid. The camera follows the
+// load underneath the canopy. Global t=0 is 37 s, contact is at 40.338 s.
+const ROOF_HIT:f64=3.338
+fn suspension(mut s:[u32],p:Pen,t:f64,inflate:f64,release:f64,l:Toe,r:Toe,swing:f64) {
+    let pre=(0.499-t).max(0.0)
+    let lag=recoil(t,0.494,1.58,2.77)
+    let drop=(t-2.931).max(0.0)
+    let x=977.0*pre-102.0*swing*inflate+888.0*drop+90.0*lag
+    let y= -464.0+1406.0*pre-105.0*inflate-967.0*drop-756.0*drop*drop-37.0*lag
+    let pitch= -0.107*pre-0.136*swing*inflate+0.863*drop-0.077*lag
+    let scale=1.0+0.191*pre+0.105*drop
+    let v=p.local(x,y,pitch,scale)
+    if y< -1916.0 {return}
+    let attach=ease(t,0.462,0.547)
+    // Suspension lines keep their upper ends on the rotating spreader.
+    // On release the lower ends trail along instead of vanishing.
+    if attach>0.0 {
+        let (sn,cs)=pitch.sin_cos()
+        let w=535.0+64.0*inflate
+        for j in 0..4u64 {
+            let side=if j<2u64 {-1.0} else {1.0}
+            let grip=if j<2u64 {l} else {r}
+            let u=(j.to_f64()/1.5-1.0)*(w-8.0)
+            let start=pt(x+scale*(cs*u-134.0*sn),y+scale*(sn*u+134.0*cs))
+            let slack=ease(drop,0.0,0.451)
+            let fx=lerp(grip.x-19.0*grip.r.sin(),start.x-146.0+72.0*beat(1.3*t+j.to_f64()*0.16),slack)
+            let fy=lerp(grip.y+19.0*grip.r.cos(),start.y+183.0,slack)
+            let ex=lerp(start.x,fx,attach)
+            let ey=lerp(start.y,fy,attach)
+            let curve=32.0*(1.0-inflate)+90.0*release
+            let bx=(start.x+ex)*0.5+side*curve
+            let by=(start.y+ey)*0.5+curve*1.24
+            bow(mut s,p,INK,5.0,start.x,start.y,bx,by,ex,ey)
+            bow(mut s,p,0xffcb76,1.9,start.x,start.y-1.0,bx,by-1.0,ex,ey-1.0)
+        }
     }
+    shadecloth(mut s,v,t,inflate,0.16+0.61*inflate+0.19*release)
 }
-fn glider(mut s:[u32],p:Pen,t:f64,inflate:f64,release:f64) {
-    let swing=beat(t*0.68)
-    let air=sky_pose(t)
-    let l=toe_blend(foot(-172.0,-349.0,2.83),air.hand,release)
-    let r=toe_blend(foot(175.0,-349.0,-2.87),air.other,release)
-    let x= -106.0*inflate*swing+684.0*release
-    let y= -478.0-133.0*inflate-648.0*release
-    if release<1.0 {
-        shadecloth(mut s,p.local(x,y,release*0.99,1.0),t,inflate,0.75)
-        if release<0.12 {cords(mut s,p,pt(x,y),pt(l.x,l.y),pt(r.x,r.y))}
-    }
-    // The knees absorb the impact. Counter the pelvis rebound in ankle space.
-    let compression=release*(64.0*arc(ramp(t,1.1,1.41))+4.0*ease(t,1.1,1.5))
-    let front=toe_blend(foot(-108.0+69.0*swing,179.0+52.0*swing,0.67-0.26*swing),foot(-87.0,169.0-compression,0.05),release)
-    let back=toe_blend(foot(89.0+84.0*swing,193.0-57.0*swing,0.24+0.35*swing),foot(122.0,179.0-compression,0.05),release)
-    let body=Act{lost:true,elbow:1.0,second:-1.0,fore:front,rear:back,hand:l,other:r,spread:release,pose:release,turn:0.12,wind:1.3,slip:-1.1+0.29*swing}
+fn glider(mut s:[u32],p:Pen,t:f64) {
+    let grip=ease(t,0.046,0.492)
+    let inflate=ease(t,0.457,1.263)
+    let release=ease(t,2.903,3.293)
+    let stretch=recoil(t,0.503,1.53,2.68)
+    let swing=beat(t*0.562-0.124)+0.41*stretch
+    let push=recoil(t,ROOF_HIT,1.91,4.81)
+    let air=sky_pose(2.36+t)
+    let left=foot(-173.0-21.0*inflate+19.0*swing*inflate,-318.0-7.0*stretch,3.01+0.083*swing)
+    let right=foot(175.0+24.0*inflate+17.0*swing*inflate,-319.0-11.0*stretch,-3.037+0.114*swing)
+    let l=reach(reach(air.hand,left,grip,-33.0,-44.0),foot(-216.0,-169.0+102.0*push,1.933),release,-61.0,13.0)
+    let r=reach(reach(air.other,right,grip,39.0,-21.0),foot(238.0,-181.0+72.0*push,-1.64),release,49.0,-18.0)
+    suspension(mut s,p,t,inflate,release,l,r,swing)
+    let trail=ease(t,0.281,0.928)
+    let f=reach(air.fore,foot(-87.0+74.0*swing,174.0+46.0*swing,0.51-0.32*swing),trail,-19.0,-21.0)
+    let g=reach(air.rear,foot(99.0+71.0*swing,183.0-47.0*swing,0.17+0.361*swing),trail,21.0,-41.0)
+    let impact=t-ROOF_HIT
+    let front_angle=0.24*(1.0-ease(impact,-0.031,0.131))
+    let rear_angle= -0.31*(1.0-ease(impact,-0.112,0.021))
+    let h=230.0-98.0*push-31.0*ease(impact,0.0,0.321)
+    let front=reach(f,foot(-106.0-29.0*push,h-sole(front_angle)-39.0*(1.0-ease(impact,-0.024,0.089)),front_angle),ease(t,2.693,3.352),-46.0,-62.0)
+    let back=reach(g,foot(112.0+38.0*push,h-sole(rear_angle),rear_angle),ease(t,2.814,3.324),61.0,-37.0)
+    let body=Act{lost:true,elbow:1.0,second:-1.0,fore:front,rear:back,hand:l,other:r,
+        spread:1.0-grip+release,pose:1.0-grip+release,
+        turn:lerp(air.turn,0.17-0.084*swing,grip)+0.48*release,wind:lerp(air.wind,1.327,grip),slip:lerp(air.slip,-1.08+0.277*swing,grip)+0.51*push,
+        torso:0.36*push+0.23*release}
     bot(mut s,p,t,body)
 }
-fn grab(mut s:[u32],p:Pen,t:f64) {
-    let h=ease(t,0.10,0.50)
-    let g=ease(t,0.48,1.39)
-    let m=arc(ramp(t,0.53,1.31))
-    let c=p.local(800.0,450.0,-0.08+0.164*h-0.121*g,1.18-0.06*g).at(-800.0,-450.0)
-    seaside(mut s,c,t,478.0,-116.0)
-    let u=c.at(912.0+162.0*t*t,1595.0-647.0*t)
-    for j in 0..3u64 {
-        facade(mut s,u.at(j.to_f64()*512.0,0.0).scale(1.26,1.75),j+4u64,false)
+fn skyline(mut s:[u32],p:Pen,t:f64) {
+    // The right-hand facade rushes up past the lens. The city and tram
+    // enter from below on the same camera path, well after the catch.
+    let tilt=ease(t,1.43,3.639)
+    seaside(mut s,distance_layer(p,0.31),t,457.0-185.0*tilt,-114.0-41.0*t)
+    if t>1.396 {
+        let low=922.0*(1.0-tilt)
+        rooftops(mut s,p.at(-84.0,491.0+0.94*low),t*128.0,40u64,0.358,42u64)
+        box(mut s,p,over(0xffdc99,0.21*tilt),-333.0,368.0+low,2321.0,1370.0)
+        rooftops(mut s,p.at(-20.0,654.0+1.09*low),t*318.0,24u64,0.587,231u64)
+        rooftops(mut s,p.at(-19.0,751.0+1.13*low),t*641.0,19u64,0.84,94u64)
     }
-    let b=c.at(-87.0+931.0*h-154.0*g,158.0+537.0*h-74.0*m-127.0*g+34.0*beat(t*0.78)).rot(0.06+0.26*m-0.31*g)
-    if t<0.5 {
-        // The lower bar of the shuttered shop is within reach.
-        let a=c.local(850.0,572.0-685.0*t,-0.05+0.12*h,1.0)
-        shadecloth(mut s,a,t,0.0,0.0)
-        let v=sky_pose(1.86+t*0.6)
-        let ll=toe_blend(v.hand,foot(-172.0,-342.0,2.89),h)
-        let rr=toe_blend(v.other,foot(175.0,-342.0,-2.81),h)
-        bot(mut s,b,t,Act{hand:ll,other:rr,spread:1.0-h,pose:1.0-h,..v})
-    } else {
-        glider(mut s,b,t,g,0.0)
-        bolts(mut s,c.at(1254.0,258.0),t-0.5)
-        spark(mut s,c.at(1240.0,276.0),(t-0.48)*3.0,16u64,MILK)
-    }
-    if t<0.74 {rush(mut s,p.at(1553.0,0.0).rot(PI*0.5),t*0.53,24u64)}
-    distance_birds(mut s,c.at(0.0,231.0),t,3u64)
+    if t<2.263 {awning_wall(mut s,p,t)}
 }
-fn landing(mut s:[u32],p:Pen,t:f64) {
-    let c=p.local(800.0,450.0,0.056-0.025*t,1.1+0.1*t).at(-800.0,-450.0)
-    tiled_city(mut s,c,t,t*2104.0)
-    let x= -573.0+476.0*t
-    let v=c.at(x,973.0)
-    streetcar(mut s,v,t,0.0)
-    let h=ramp(t,0.0,1.1)
-    let y= -91.0+425.0*h*h+42.0*arc(ramp(t,1.1,1.41))
-    let a=c.local(605.0+270.0*t,y,-0.26+0.21*ease(t,0.0,1.16),0.61+0.045*t)
-    glider(mut s,a,t,1.0,ease(t,0.74,1.12))
-    if t>1.06 {
-        spark(mut s,c.at(836.0,458.0).scale(1.0,0.5),(t-1.06)*3.0,18u64,CLOUD)
-        dust(mut s,c.at(904.0,453.0),ramp(t,1.1,1.72),27u64)
+fn awning_wall(mut s:[u32],p:Pen,t:f64) {
+    let before=t.min(0.0)
+    let x=913.0+266.0*t*t+1970.0*before*before
+    let y=1606.0-609.0*t
+    box(mut s,p,0xc77553,x,y-14.0,1178.0,1490.0)
+    let edge=sheet(p.at(800.0,y-285.0),xyz(x-800.0,285.0,0.0),xyz(0.0,0.0,-1.65),xyz(0.0,1.753,0.0),1450.0)
+    box(mut s,edge,0x803c3d,0.0,-10.0,394.0,816.0)
+    box(mut s,edge,0xffba6b,0.0,-19.0,394.0,62.0)
+    ln(mut s,p,0xe85931,x,y+48.0,x+1356.0,y+48.0,11.0)
+    for j in 0..3u64 {
+        block(mut s,p,x+513.0*j.to_f64(),y,1.261,1.753,j+4u64,false)
     }
-    post(mut s,p.at(2072.0-2932.0*t,904.0).zoom(1.63))
-    rush(mut s,p,t,18u64)
+}
+fn glide_x(t:f64)->f64 {
+    if t<0.581 {return pass(t,0.0,0.581,565.0,864.0,347.0,163.0)}
+    if t<1.796 {return pass(t,0.581,1.796,864.0,685.0,163.0,-69.0)}
+    pass(t,1.796,3.75,685.0,1081.0,-69.0,335.0)
+}
+fn roof_level(t:f64)->f64 {
+    589.0+1104.0*(1.0-ease(t,1.657,3.642))
+}
+fn glide_y(t:f64,k:f64)->f64 {
+    if t<0.50 {return pass(t,0.0,0.50,423.0,636.0,328.0,696.0)}
+    if t<1.368 {return pass(t,0.50,1.368,636.0,607.0,696.0,-102.0)}
+    if t<2.169 {return pass(t,1.368,2.169,607.0,581.0,-102.0,-69.0)}
+    if t<2.829 {return pass(t,2.169,2.829,581.0,418.0,-69.0,-158.0)}
+    let impact=t-ROOF_HIT
+    if impact<0.0 {
+        return pass(t,2.829,ROOF_HIT,418.0,roof_level(ROOF_HIT)-230.0*k,-158.0,587.0)
+    }
+    let drop=98.0*recoil(t,ROOF_HIT,1.91,4.81)+31.0*ease(impact,0.0,0.321)
+    roof_level(t)-(230.0-drop)*k
+}
+fn sky_camera(p:Pen,t:f64)->Pen {
+    let ease_in=ease(t,-0.987,0.0)
+    let curl=recoil(t,0.484,0.912,1.414)
+    let bank=0.056*beat(0.361*t-0.16)-0.058*curl
+    // Give the boots room as the lines take up the load.
+    let zoom=1.0+(0.082+0.03*beat(t*0.49))*ease_in-0.119*pulse(t,0.21,0.927,1.898)
+    let pan=69.0*pulse(t,0.283,0.786,1.472)-49.0*pulse(t,0.911,1.301,2.396)
+    p.local(800.0,450.0,bank*ease_in,zoom).at(-800.0-7.0*ease_in,-450.0-4.0*ease_in-pan)
+}
+fn grab(mut s:[u32],p:Pen,t:f64) {
+    let curl=recoil(t,0.484,0.912,1.414)
+    let c=sky_camera(p,t)
+    skyline(mut s,c,t)
+    let x=glide_x(t)
+    let level=roof_level(t)
+    let k=0.823+0.051*ease(t,0.0,0.528)-0.229*ease(t,0.574,1.774)+0.147*ease(t,2.671,3.94)
+    let y=glide_y(t,k)
+    let slip=t-ROOF_HIT
+    let theta=(0.178-0.149*ease(t,0.0,0.65)+0.249*curl+0.206*beat(0.446*t+0.034)*ease(t,0.56,1.43))*(1.0-ease(t,2.739,ROOF_HIT))
+    if t>1.701 {
+        box(mut s,c,over(0xffdda4,0.26*ease(t,2.334,3.212)),-351.0,-178.0,2372.0,1429.0)
+        let tram_x= -305.0+146.0*slip
+        streetcar(mut s,c.at(tram_x,level+503.0),t,0.0)
+        let ground=c.at(x,level)
+        let dark=ease(t,2.778,ROOF_HIT)
+        o(mut s,ground,over(0x422436,0.44*dark),-19.0,1.0,141.0-32.0*dark,7.0)
+    }
+    glider(mut s,c.local(x,y,theta,k),t)
+    bolts(mut s,c.at(1312.0,313.0),t-0.5)
+    spark(mut s,c.at(1296.0,327.0),(t-0.48)*3.0,16u64,MILK)
+    if t<0.86 {rush(mut s,p.at(1553.0,0.0).rot(PI*0.5),t*0.53,24u64)}
+    if slip> -0.01 {
+        spark(mut s,c.at(x+84.0,level).scale(1.0,0.5),slip*3.0,18u64,CLOUD)
+        dust(mut s,c.at(x-67.0,level),ramp(slip,0.04,0.58),27u64)
+    }
+    if t>2.29 {
+        post(mut s,p.at(2072.0-2932.0*(t-2.29),1122.0).zoom(1.86))
+        rush(mut s,p,t,13u64)
+    }
 }
 fn roof_deck(mut s:[u32],p:Pen,t:f64) {
     sky(mut s,p,t,1018.0)
     let v=p.at(800.0,179.0)
     for j in 0..2u64 {
         let a=v.scale(if j==0u64 {1.0} else {-1.0},1.0)
-        for i in 0..6u64 {
-            let z=cyc(i.to_f64()/6.0+0.42*t)
-            let k=0.36+z*z*3.0
-            let h=a.at(67.0+635.0*k,126.0+520.0*k)
-            facade(mut s,h.scale(k,k).shear(0.0,0.54),i+j*23u64,false)
+        // Look back along the line. Recycle a wall only after its near
+        // corner has cleared the lens. Its neighbour shares the far edge.
+        let d=1797.0*t+331.0*j.to_f64()
+        let wall=a.at(0.0,45.0)
+        for i in 0..11u64 {
+            let id=wrap(12.0-i.to_f64()-(d/612.0).floor(),64.0).to_u32_sat().to_u64()+64u64*j
+            let z=(10.0-i.to_f64())*612.0-730.0+wrap(d,612.0)
+            let h=0.857+0.294*rnd(id+81u64)
+            let side=sheet(wall,xyz(786.0,651.0,-z),xyz(0.0,0.0,-612.0/412.0),xyz(0.0,h,0.0),928.0)
+            facade(mut s,side,id,false)
+            let haze=ease(z,313.0,5193.0)
+            if haze>0.0 {box(mut s,side,over(0xfad6a1,0.55*haze),0.0,-899.0,412.0,911.0)}
         }
         for i in 0..14u64 {
             let a0=a.rot(-0.2+0.10*i.to_f64())
@@ -149,38 +236,58 @@ fn roof_deck(mut s:[u32],p:Pen,t:f64) {
     q(mut s,p,0x944330,607.0,308.0,989.0,308.0,1017.0,338.0,585.0,338.0)
     ln(mut s,p,MILK,365.0,571.0,1238.0,571.0,7.0)
 }
-fn skid(mut s:[u32],p:Pen,t:f64) {
-    let z=ease(t,0.63,1.25)
-    let a=p.local(800.0,450.0,-0.093+0.13*beat(t*0.78),1.13+0.62*z).at(-800.0,-450.0+28.0*z)
-    roof_deck(mut s,a,t)
-    for j in 0..2u64 {
-        let u=j.to_f64()
-        let f=ramp(t-0.32*u,0.01,0.72)
-        let x=548.0+466.0*u+(u-0.5)*(94.0-106.0*f)+75.0*beat(t+0.5*u)
-        let y=107.0+620.0*ease(f,0.0,0.58)-336.0*ease(f,0.5,1.53)+81.0*u
-        let b=a.local(x,y,0.194*beat(t*1.3+u),3.23-1.38*f).scale(1.0-2.0*u,1.0)
-        let knee=pt(-13.0,-162.0)
-        let hip=pt(22.0+16.0*beat(t+u),-442.0)
-        piston(mut s,b,hip,knee,14.0,OX)
-        bow(mut s,b,INK,2.0,hip.x,hip.y,hip.x-72.0,-198.0,knee.x,knee.y)
-        casing(mut s,b,pt(-13.0,-162.0),pt(0.0,-5.0),28.0,FIRE)
-        joint(mut s,b,knee.x,knee.y,21.0,OX)
-        joint(mut s,b,0.0,-5.0,18.0,OX)
-        shoe(mut s,b,true)
-        if f>0.37 {
-            spark(mut s,b.at(0.0,33.0).scale(1.11,0.46),cyc(t*4.0),14u64,HONEY)
-            for i in 0..7u64 {
-                let v=cyc(t*2.0+0.1*i.to_f64())
-                brush(mut s,b,LIGHT,-53.0-7.0*i.to_f64(),57.0,-281.0*v,116.0*v+44.0,1.0,0.03)
-            }
+// The momentum from the wide shot runs into two braking scuffs. The
+// soles find opposite sides of the hatch before the camera dives toward it.
+fn braking_foot(mut s:[u32],p:Pen,t:f64,i:u64) {
+    let j=i.to_f64()
+    let sign=1.0-2.0*j
+    let hit=0.229+0.324*j
+    let d=t-hit
+    let lift=arc(ramp(d,-0.214,0.0))
+    let jolt=recoil(t,hit,3.43,7.4)
+    let slide=pass(t,0.0,1.25,0.0,1.0,1.151,0.248)
+    let spread=ease(t,0.037+0.16*j,0.753+0.22*j)
+    let pressure=ease(t,0.725,1.293)
+    let x=800.0-sign*(173.0+207.0*spread+39.0*lift)+57.0*beat(t*0.611+0.026*j)
+    let ground=863.0-261.0*slide-62.0*j+18.0*jolt
+    let k=1.52+ground*0.00142
+    let angle= -0.34*lift+0.077*jolt+0.175*pressure-0.047
+    let y=ground-k*sole(angle)-131.0*lift
+    let b=p.at(x,y).scale(sign*k,k).rot(angle)
+    let knee=pt(21.0+36.0*pressure-31.0*jolt+16.0*beat(t*1.23+j*0.19),-142.0+29.0*pressure+31.0*jolt)
+    let hip=pt(104.0+32.0*beat(0.87*t),-335.0+107.0*pressure+53.0*jolt)
+    o(mut s,p,over(INK,0.38-0.24*lift),x+43.0*sign,ground,69.0*k,7.1*k)
+    piston(mut s,b,hip,knee,14.0,OX)
+    bow(mut s,b,INK,2.3,hip.x,hip.y,hip.x-141.0+11.0*beat(1.41*t+j),-156.0,knee.x,knee.y)
+    casing(mut s,b,knee,pt(0.0,-5.0),28.0,if i==0u64 {FIRE} else {RUST})
+    joint(mut s,b,knee.x,knee.y,21.0,OX)
+    joint(mut s,b,0.0,-5.0,18.0,OX)
+    shoe(mut s,b,i==0u64)
+    if d>=0.0 && d<0.71 {
+        let grit=p.at(x-48.0*sign,ground).scale(sign,1.0)
+        spark(mut s,grit.scale(1.46,0.56),cyc(d*4.0),16u64,HONEY)
+        for n in 0..10u64 {
+            let u=cyc(d*3.3+0.132*n.to_f64())
+            let dx= -118.0-117.0*rnd(21u64+n)
+            let dy=134.0*rnd(51u64+n)-79.0
+            brush(mut s,grit,if n%2u64==0 {MILK} else {HONEY},dx*u,dy*u+55.0*u*u,dx*(u+0.196),dy*(u+0.196)+77.0*u*u,4.9*arc(u),0.13)
         }
     }
+}
+fn skid(mut s:[u32],p:Pen,t:f64) {
+    let push=ease(t,0.366,1.616)
+    let jolt=recoil(t,0.229,2.39,4.6)-recoil(t,0.553,2.28,5.17)
+    let a=p.local(800.0,450.0,-0.093+0.114*t+0.042*jolt,1.104+0.078*t+0.369*push).at(-833.0+51.0*beat(0.537*t),-488.0+56.0*push+8.0*jolt)
+    roof_deck(mut s,a,t)
+    braking_foot(mut s,a,t,1u64)
+    braking_foot(mut s,a,t,0u64)
 }
 fn flight(mut s:[u32],p:Pen,t:f64) {
     if t<34.0 {hangtime(mut s,p,t-32.5)}
     else if t<35.0 {reaction(mut s,p,t-34.0)}
     else if t<37.0 {over_bay(mut s,p,t-35.0)}
-    else if t<39.25 {grab(mut s,p,t-37.0)}
-    else if t<40.75 {landing(mut s,p,t-39.25)}
+    else if t<40.75 {grab(mut s,p,t-37.0)}
     else {skid(mut s,p,t-40.75)}
 }
+
+fn rst(i:u64,k:u64)->f64 {rnd(107u64*i+37u64*k)}

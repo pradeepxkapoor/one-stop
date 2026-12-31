@@ -1,8 +1,14 @@
 namespace tram
 
 // These exercise the same Blood paths called by the projection host.
-test "one video frame spans two thousand stereo sample frames" {
+test "package startup draws both picture rates and synthesizes stereo" {
+    assert main()==0
+}
+
+test "picture and sound share a timeline at both projection rates" {
     assert sample_pos(1.0/24.0)==2000
+    assert sample_pos(1.0/60.0)==800
+    assert sample_pos(44.5)==2670*800
     assert sample_pos(26.5)==636*2000
     assert sample_pos(30.5)==732*2000
     assert sample_pos(44.5)==1068*2000
@@ -45,6 +51,10 @@ test "the rostrum rejects bad buffers and out of range frames" {
     assert image(mut m,16,9,1440)==0
     assert image(mut m,32,18,1)==0
     assert image(mut m,0,9,0)==0
+    assert motion(mut m,16,9,3600)==0
+    assert motion(mut m,16,0,0)==0
+    assert motion(mut m,32,18,0)==0
+    assert motion(mut m,16,9,0)==0
     assert m[0]==0x123456
 }
 
@@ -67,4 +77,134 @@ test "stereo voice placement and overload limits" {
     assert sound(mut a,48000,0,1)==0
     assert sound(mut a,44100,0,2)==0
     assert sound(mut a,48000,1,2)==0
+}
+
+
+test "oblique panels meet at both ends of their shared corner" {
+    let p=root_pen(1920,1080).local(611.0,336.0,-0.28,1.84)
+    let v=lens(0.71,0.19,860.0)
+    let face=v.panel(p,58.0)
+    let side=sheet(p,v.axis(-74.0,0.0,0.0),v.axis(0.0,0.0,1.0),v.axis(0.0,1.0,0.0),v.f)
+    for i in 0..2u64 {
+        let y=136.0*i.to_f64()-68.0
+        let a=face.position(-74.0,y)
+        let b=side.position(58.0,y)
+        let c=v.pin(p,-74.0,y,58.0).position(0.0,0.0)
+        assert dist(a,b)<0.000001
+        assert dist(b,c)<0.000001
+    }
+}
+
+test "camera depth affects translation and magnification" {
+    let p=root_pen(1600,900)
+    let near=plane(p,90.0,0.0,0.25,1.0)
+    let far=plane(p,90.0,0.0,0.25,0.0)
+    assert (near.position(800.0,450.0).x-680.0).abs()<0.00001
+    assert (far.position(800.0,450.0).x-800.0).abs()<0.00001
+    assert near.k>far.k
+}
+
+test "travel retains speed through the handoff and brakes only once" {
+    let d=0.00001
+    let a=glide_x(0.581-d)
+    let b=glide_x(0.581)
+    let c=glide_x(0.581+d)
+    assert ((b-a)/d-163.0).abs()<0.1
+    assert ((c-b)/d-163.0).abs()<0.1
+    let k=0.727
+    assert (roof_level(ROOF_HIT)-glide_y(ROOF_HIT,k)-230.0*k).abs()<0.00001
+    assert cruise(1.0,2.0,4.0)==0.0
+    assert cruise(4.0,2.0,4.0)==1.0
+    assert cruise(5.0,2.0,4.0)==2.0
+    assert recoil(0.1,0.6,2.0,3.0)==0.0
+}
+
+test "swing and stance join without snapping or sinking through the floor" {
+    let edges=[0.0f64,0.30,0.515,0.53,0.54,0.72,0.77,0.86,0.88,0.887,1.0]
+    for i in 0..11u64 {
+        let a=step(edges[i]-0.000001)
+        let b=step(edges[i]+0.000001)
+        assert (b.x-a.x).abs()<0.004
+        assert (b.y-a.y).abs()<0.004
+        assert (b.r-a.r).abs()<0.00004
+    }
+    for i in 0..101u64 {
+        let phase=i.to_f64()/100.0
+        let f=step(phase)
+        let gap=height_run(phase)-f.y-sole(f.r)
+        assert gap> -0.00001
+        if phase<=0.30 {assert gap.abs()<0.00001}
+        if phase<0.16 {assert (f.x+phase*660.0-82.0).abs()<0.00001}
+    }
+}
+
+test "exit landing absorbs the impact while the feet stay planted" {
+    assert (hop_height(1.419)-247.0).abs()<0.00001
+    assert (hop_height(1.419)-hop_height(1.41899)).abs()<0.013
+    assert hop_height(1.488)<hop_height(1.419)
+    assert hop_height(1.488)>190.0
+    for i in 0..21u64 {
+        let t=1.42+0.05*i.to_f64()
+        let x=hop_x(t)
+        let h=hop_height(t)
+        let k=0.729+0.276*ease(t,0.653,1.57)
+        let r=hop_pose(t,x,h,k)
+        if t<1.585 || t>1.923 {
+            let foot_x=if t<1.585 {912.0} else {1008.0}
+            assert (x+k*r.fore.x-foot_x).abs()<0.00001
+            assert (r.fore.y+sole(r.fore.r)-h).abs()<0.00001
+        }
+        if t>=1.512 {
+            assert (x+k*r.rear.x-1079.0).abs()<0.00001
+            assert (r.rear.y+sole(r.rear.r)-h).abs()<0.00001
+        }
+    }
+}
+
+test "each exposure stays on its own side of an edit" {
+    // Check every frame, including changes in the sampling rate.
+    for f in 0..3600u64 {
+        let power=shutter_power(f)
+        assert power>=3 && power<=6
+        let n=1u64<<power.to_u64()
+        let first=exposure_time(f,0,n)
+        let last=exposure_time(f,n-1,n)
+        assert first>f.to_f64()/60.0
+        assert last<(f+1).to_f64()/60.0
+        assert ((last+first)*30.0-f.to_f64()-0.5).abs()<0.000001
+    }
+}
+
+test "paper resolves white and saturated exposures without lane overflow" {
+    for p in 3..7u32 {
+        let count=1u32<<p
+        let rb=sum_rb(0xffffff,0xffffff,0xffffff,0xffffff)
+        let g=sum_g(0xffffff,0xffffff,0xffffff,0xffffff)
+        assert unpack_exposure(rb*count,g*count,p+2)==0xffffff
+        assert unpack_exposure(0,g*count,p+2)==0x00ff00
+        assert unpack_exposure(rb*count,0,p+2)==0xff00ff
+        assert unpack_exposure(rb*count/2,g*count/2,p+2)==0x808080
+    }
+}
+
+test "car roof, side and tracks use one moving coordinate frame" {
+    let (sn,cs)=0.901f64.sin_cos()
+    let c=Dive{sn,cs,height:1003.0,range:509.0,pan:76.0,focal:1396.0}
+    let p=root_pen(1600,900).local(800.0,450.0,-0.211,1.02)
+    let side=c.elevation(p,-0.121,47.0)
+    let roof=c.deck(p,-0.121,-116.0)
+    let bed=c.deck(p,-0.121,0.0)
+    for i in 0..3u64 {
+        let x=202.0*(i.to_f64()-1.0)
+        assert dist(roof.position(x,47.0),side.position(x,-116.0))<0.00001
+        assert dist(bed.position(x,47.0),side.position(x,0.0))<0.00001
+    }
+}
+
+test "the final sprint keeps its cadence through the last frame" {
+    for i in 0..4u64 {
+        let t=0.14+0.224*i.to_f64()
+        assert (closing_stride(t)-0.5*(i.to_f64()+1.0)).abs()<0.000001
+    }
+    assert (closing_stride(1.25)-closing_stride(0.802)-1.0).abs()<0.000001
 }

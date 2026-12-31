@@ -19,32 +19,37 @@ fn hangtime(mut s:[u32],p:Pen,t:f64) {
     facade(mut s,p.local(1259.0+303.0*v,1326.0+571.0*v,-0.26,1.1),18u64,false)
     orange_rain(mut s,p,t*0.5,37u64,true)
     broom(mut s,p.local(1325.0+478.0*v,637.0-392.0*k,0.32+3.17*v,0.96))
-    let b=p.local(480.0+618.0*v,713.0+527.0*v-92.0*arc(v),-0.53-0.97*v,1.17+0.23*v)
-    crate_back(mut s,b,t*0.18)
-    binwood(mut s,b,t*0.18)
-    let a0=p.local(588.0+318.0*v,518.0-98.0*arc(v)+111.0*v,-0.19+0.57*v,0.94+0.71*v)
-    let r=sky_pose(0.52*t)
+    let b=p.local(901.0+247.0*v,616.0+429.0*v+463.0*v*v,-0.64-0.93*v,0.914+0.231*v)
+    empty_cart(mut s,b,t*0.18,-0.168-0.23*v)
+    let dip=recoil(t,0.488,3.24,5.314)
+    let shot=recoil(t,1.061,2.69,4.16)
+    let a0=p.local(751.0+136.0*v+54.0*arc(v),439.0-85.0*arc(v)+204.0*v+19.0*dip+24.0*shot,-0.42+0.78*v+0.087*dip-0.083*shot,0.923+0.591*v)
+    let free=sky_pose(0.52*t)
+    let kick=ease(t,-0.12,0.486)
+    let r=Act{fore:toe_blend(foot(-128.0,149.0,-0.064),free.fore,kick),rear:toe_blend(foot(121.0,161.0,0.123),free.rear,kick),
+        hand:reach(foot(-191.0,-262.0,2.67),free.hand,kick,-24.0,-45.0),
+        other:reach(foot(219.0,-246.0,-2.49),free.other,kick,21.0,-28.0),turn:0.26+0.139*beat(0.69*t),..free}
     bot(mut s,a0,t*0.41,r)
     for i in 0..18u64 {
         let j=i*11u64+28u64
         let x= -256.0+618.0*rnd(j)
         let y= -113.0-rnd(j+2u64)*427.0
         let g=1.0+v*rnd(j+9u64)*3.0
-        let fx=651.0+x*(1.0+v*2.19)
+        let fx=825.0+x*(1.0+v*2.19)
         let fy=614.0+y*(0.61+1.28*k)+316.0*v*v
         fruit(mut s,p.local(fx,fy,2.0*k+7.0*rnd(j+1u64),g),i)
     }
     // An unexpected substitute for the head, then a recoil into the next shot.
-    let fall=1.0-ramp(t,0.02,0.48)
-    let launch=ramp(t,1.08,1.49)
-    let hit=arc(ramp(t,0.48,0.71))
-    let coil=pulse(t,0.93,1.04,1.13)
-    let pop=arc(ramp(t,1.052,1.27))
-    let y= -241.0-600.0*fall-101.0*arc(launch)-112.0*launch-31.0*hit+18.0*coil
-    let x= -283.0*fall+launch*launch*827.0
+    let fall=1.0-ramp(t,0.0,0.488)
+    let launch=(t-1.07).max(0.0)/0.416
+    let hit=arc(ramp(t,0.488,0.718))+0.264*arc(ramp(t,0.718,0.865))
+    let coil=pulse(t,0.88,1.043,1.128)
+    let pop=arc(ramp(t,1.044,1.227))
+    let y= -242.0-682.0*fall*(1.17-0.17*fall)-542.0*launch+416.0*launch*launch-38.0*hit+18.0*coil+8.0*dip
+    let x= -253.0*fall+795.0*launch+11.0*dip+4.0
     if pop>0.0 {spring(mut s,a0,0.0,-171.0,21.0+63.0*pop,34.0)}
     spark(mut s,a0.local(9.0,-220.0,0.0,0.52),(t-1.084)*4.1,11u64,HONEY)
-    fruit(mut s,a0.local(x,y,-0.48+fall*3.5+launch*6.0,2.51),2u64)
+    fruit(mut s,a0.local(x,y,-0.48+fall*3.5+launch*6.0+0.271*dip+0.34*coil,2.51+0.196*launch),2u64)
     spark(mut s,a0.local(0.0,-213.0,0.0,0.78),(t-0.46)*4.72,13u64,CLOUD)
     if t>0.49 {alerts(mut s,a0.local(64.0,-252.0,-0.11,0.76),pulse(t,0.5,0.61,1.03))}
     let front=p.local(174.0-202.0*v,133.0+179.0*k,v*2.0,4.86+v*1.5)
@@ -60,23 +65,26 @@ fn reaction(mut s:[u32],p:Pen,t:f64) {
     orange_rain(mut s,a,t*0.44,24u64,true)
     let b=a.local(977.0+32.0*t+66.0*g,478.0+121.0*g+32.0*beat(t*1.41),-0.17+0.29*k+0.23*g,3.95+0.55*t)
     gull(mut s,b.scale(-1.0,1.0),t*0.36,k)
-    let h=a.local( -150.0+921.0*ease(t,0.0,0.72)-460.0*g,29.0+427.0*ramp(t,0.0,0.62)-479.0*ease(t,0.62,1.05),4.0*t,3.44)
+    glance_off(mut s,p,t)
+    spark(mut s,a.local(634.0,425.0,0.0,1.15),(t-0.579)*4.0,17u64,LIGHT)
+}
+// The foreground orange carries right through the reverse angle. Preserve
+// the tangent across the edit, including its spin and approach to the lens.
+fn glance_off(mut s:[u32],p:Pen,t:f64) {
+    let g=pulse(t,0.54,0.64,0.98)
+    let a=p.local(802.0,446.0,0.026+g*0.09,1.06+0.07*g).at(-800.0,-450.0)
+    let approach=t.min(0.59)
+    let away=(t-0.59).max(0.0)
+    let sweep=(t-1.0).max(0.0)
+    let toward=ease(t,0.783,1.17)
+    let z=ease(t.min(1.0),0.783,1.17)+3.814*(sweep-cruise(sweep,0.0,0.047))
+    let x= -168.0+1388.0*approach-1106.0*away+1230.0*toward+64980.0*sweep*sweep
+    let y=32.0+276.0*approach+612.0*approach*approach-987.0*away+1698.0*away*away+134.0*toward
+    let h=a.local(x,y,4.0*t-13.0*away,2.76+1.06*t+86.0*z*z)
     fruit(mut s,h,2u64)
-    spark(mut s,a.local(632.0,425.0,0.0,1.15),(t-0.59)*4.0,17u64,LIGHT)
-    if t>0.77 {
-        let u=(t-0.77)/0.23
-        fruit(mut s,p.local(-356.0+1432.0*u,663.0-329.0*u,t*5.0,8.0+37.0*u),1u64)
-    }
 }
 fn tram_top(mut s:[u32],p:Pen) {
-    // plan view. Open hatch takes the centre of the roof.
-    sh(mut s,p,INK,3.0,[-387.0,-81.0,-340.0,-108.0,349.0,-101.0,386.0,-64.0,387.0,87.0,334.0,133.0,-352.0,125.0,-391.0,93.0])
-    box(mut s,p,JADE,-373.0,53.0,746.0,65.0)
-    for j in 0..11u64 {
-        let x= -359.0+65.0*j.to_f64()
-        rect(mut s,p,0x452c31,x,67.0,54.0,45.0,2.0)
-        box(mut s,p,0x84bbaa,x+5.0,79.0,43.0,22.0)
-    }
+    // The side windows hang on a separate vertical face below this roof.
     sh(mut s,p,0xf7c083,3.0,[-388.0,-81.0,-343.0,-105.0,340.0,-105.0,388.0,-76.0,388.0,61.0,360.0,87.0,-346.0,87.0,-387.0,64.0])
     rect(mut s,p,0x50807c,-343.0,-94.0,682.0,166.0,2.8)
     for i in 0..12u64 {
@@ -99,58 +107,34 @@ fn tram_top(mut s:[u32],p:Pen) {
         box(mut s,p,MILK,x-8.0,-65.0,11.0,96.0)
     }
 }
+// The distant viaduct rotates out of plan view as the camera pitches
+// up to the horizon. The catch starts before we finish traversing the bay.
 fn over_bay(mut s:[u32],p:Pen,t:f64) {
-    let a=p.local(800.0,425.0,-0.41+0.21*t,1.38-0.18*arc(t/2.0)).at(-744.0,-464.0)
-    sea(mut s,a,t,-550.0,2310.0,1233.0)
-    for j in 0..8u64 {
-        let b=a.local(-169.0+rst(j,1u64)*2004.0,82.0+rst(j,3u64)*860.0,4.0*rnd(j+31u64),0.32+0.52*rnd(j+22u64))
-        boat(mut s,b,t,if j%2u64==0u64 {LIGHT} else {RED})
-    }
-    // Segment the curve on the approach. The viaduct is circular in plan.
-    let run= -0.175+0.138*t
-    let radius=2250.0
-    let b=a.at(802.0,2644.0)
-    for j in 0..35u64 {
-        let g=b.rot(j.to_f64()*0.054-0.92).at(0.0,-radius)
-        box(mut s,g,0x217d8a,-77.0,168.0,170.0,216.0)
-        box(mut s,g,0xa25339,-77.0,34.0,168.0,150.0)
-        box(mut s,g,0xdb7646,-78.0,87.0,174.0,29.0)
-        if j%3u64==1u64 {
-            rect(mut s,g,0xf9a861,-21.0,79.0,88.0,192.0,2.0)
-            box(mut s,g,0x914337,-22.0,165.0,36.0,113.0)
-            box(mut s,g,0x6b3c41,-25.0,262.0,91.0,22.0)
-        }
-    }
-    for j in 0..35u64 {
-        let g=b.rot(j.to_f64()*0.054-0.92).at(0.0,-radius)
-        box(mut s,g,0xffcd88,-68.0,-99.0,145.0,188.0)
-        box(mut s,g,0xb47757,-66.0,-77.0,135.0,151.0)
-        for k in 0..4u64 {
-            rect(mut s,g,0x915444,k.to_f64()*32.0-62.0,-49.0,17.0,98.0,1.7)
-        }
-        for k in 0..2u64 {
-            let y= -31.0+k.to_f64()*66.0
-            ln(mut s,g,BLUE,-65.0,y,70.0,y,6.0)
-        }
-        ln(mut s,g,0x5f3b36,-62.0,78.0,65.0,78.0,4.0)
-    }
-    let car=b.rot(run).at(0.0,-radius)
-    box(mut s,car,over(0x35273e,0.48),-170.0,-5.0,421.0,103.0)
-    tram_top(mut s,car.zoom(0.52))
-    for i in 0..4u64 {
-        let turn=0.24+i.to_f64()*0.16
-        let g=a.at(1573.0-157.0*t,836.0).rot(-turn).at(-122.0,-175.0)
-        box(mut s,g,0x85373a,0.0,0.0,716.0,613.0)
-        roof(mut s,g.zoom(1.28),570.0,i)
-    }
-    distance_birds(mut s,p.at(0.0,364.0),t*3.0,8u64)
-    let v=p.local(293.0+314.0*t,360.0-90.0*arc(t/2.0)+142.0*t,-0.36+0.31*t,1.41-0.37*t)
+    let c=sky_camera(p,t-2.0)
+    bay_tilt(mut s,c,t)
+    let x=pass(t,0.0,2.0,315.0,565.0,877.0,347.0)+62.0*arc(ease(t,0.0,2.0))
+    let y=pass(t,0.0,2.0,497.0,423.0,-88.0,328.0)-47.0*arc(ease(t,0.0,1.646))
+    let theta=pass(t,0.0,2.0,-0.386,0.178,0.282,0.0)
+    let k=pass(t,0.0,2.0,1.47,0.823,-0.462,0.0)
+    let v=c.local(x,y,theta,k)
     if t<1.26 {
-        let z=p.local(110.0-198.0*t,728.0+121.0*t,1.34*t,1.3-t*0.47)
-        crate_back(mut s,z,t)
-        binwood(mut s,z,t)
+        let z=p.local(110.0-198.0*t-266.0*cruise(t,0.58,1.15),728.0+121.0*t+457.0*t*t,1.34*t,1.3-t*0.47)
+        empty_cart(mut s,z,t,-0.474+0.337*t)
     }
-    orange_rain(mut s,p.at(-205.0,-18.0),t*0.65,18u64,false)
-    bot(mut s,v,t,sky_pose(t+0.36))
+    let r=sky_pose(t+0.36)
+    if t>1.05 {
+        awning_wall(mut s,c,t-2.0)
+        suspension(mut s,v,t-2.0,0.0,0.0,r.hand,r.other,0.0)
+    }
+    let fall=t*0.65
+    let tilt=(t-1.171).max(0.0)
+    for i in 0..18u64 {
+        let j=i*13u64+396u64
+        let xx=wrap(2422.0*rnd(j)-589.0*fall,2340.0)-541.0
+        let yy= -738.0+1902.0*rnd(j+7u64)-154.0*fall+182.0*fall*fall+2751.0*tilt*tilt
+        let scale=1.6+3.0*rnd(j+58u64)
+        fruit(mut s,p.local(xx,yy,9.0*rnd(j+39u64)+fall*2.2,scale),j)
+    }
+    bot(mut s,v,t-2.0,r)
+    if t<0.196 {glance_off(mut s,p,1.0+t)}
 }
-fn rst(i:u64,k:u64)->f64 {rnd(107u64*i+37u64*k)}

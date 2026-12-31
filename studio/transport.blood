@@ -58,16 +58,17 @@ fn pane(mut s:[u32],p:Pen,t:f64,i:u64,empty:bool) {
     box(mut s,p,0x59453c,16.0,37.0,121.0,11.0)
     ln(mut s,p,0xffc565,35.0,31.0,135.0,31.0,3.0)
     let j=i.to_f64()
+    let par=12.0*beat(t*0.38+j*0.08)
     if i%3u64!=0u64 {
         strap(mut s,p.local(103.0,32.0,0.0,0.39),0.22*beat(t+j))
     }
     if !empty {
         if i%2u64==0u64 {
-            passenger(mut s,p.local(106.0,157.0,0.03*beat(t),0.67),i+7u64)
+            passenger(mut s,p.local(101.0+0.6*par,157.0+1.4*beat(t*2.2+j*0.13),0.03*beat(t),0.67),i+7u64)
         }
-        passenger(mut s,p.local(60.0,166.0,-0.1+0.06*beat(t+j),0.77),i)
-        q(mut s,p,over(0x86c2bb,0.14),55.0,12.0,121.0,12.0,60.0,171.0,14.0,171.0)
-        ln(mut s,p,over(MILK,0.37),78.0,8.0,20.0,150.0,4.0)
+        passenger(mut s,p.local(59.0+0.32*par,166.0+2.0*beat(t*2.2+j*0.16),-0.1+0.06*beat(t+j*0.21),0.77),i)
+        q(mut s,p,over(0x86c2bb,0.14),62.0+par,12.0,114.0+par,12.0,78.0+par,171.0,27.0+par,171.0)
+        ln(mut s,p,over(MILK,0.37),85.0+par,8.0,31.0+par,150.0,4.0)
         box(mut s,p,0x254542,10.0,165.0,126.0,10.0)
     }
     box(mut s,p,0x703b30,-1.0,177.0,147.0,9.0)
@@ -136,8 +137,41 @@ fn livery(mut s:[u32],p:Pen,w:f64,h:f64) {
     }
     chips(mut s,p,0x183743,0x86a775,2.0,21.0,w-21.0,h-46.0,91u64,33u64)
 }
+// The cab is the return of the long side panel. Its vanishing point
+// comes from the camera, so a passing car reveals first one end, then
+// the other. The door jambs remain on the original reference plane.
+fn cab(mut s:[u32],p:Pen) {
+    let dx=p.w.to_f64()*0.5-p.x
+    let dy=p.h.to_f64()*0.411-p.y
+    let det=p.a*p.d-p.b*p.c
+    let x=(p.d*dx-p.c*dy)/det
+    if x>= -1.0 {return}
+    let y=(p.a*dy-p.b*dx)/det
+    let depth=1930.0*p.w.to_f64()/(p.k*1600.0)
+    let a=sheet(p.at(x,y),xyz(-x,-y,0.0),xyz(0.0,0.0,-1.0),xyz(0.0,1.0,0.0),depth)
+    sh(mut s,a,0x103a41,3.2,[-9.0,-429.0,6.0,-453.0,265.0,-453.0,293.0,-430.0,293.0,-96.0,266.0,-68.0,-18.0,-68.0])
+    box(mut s,a,0x98523d,-4.0,-435.0,293.0,233.0)
+    box(mut s,a,0xc97e4b,1.0,-421.0,287.0,219.0)
+    for j in 0..2u64 {
+        let w=a.at(19.0+132.0*j.to_f64(),-401.0)
+        rect(mut s,w,0x683236,0.0,0.0,118.0,177.0,4.0)
+        box(mut s,w,0x1a4149,9.0,11.0,97.0,149.0)
+        q(mut s,w,0x426366,11.0,18.0,103.0,18.0,103.0,80.0,11.0,129.0)
+        brush(mut s,w,0xe7bb81,14.0,89.0,96.0,23.0,1.4,7.0)
+        ring(mut s,w,0xb25a34,56.0,256.0,27.0,3.0)
+        dot(mut s,w,0xffd48c,56.0,256.0,19.0)
+        dot(mut s,w,0xfff8c7,52.0,251.0,11.0)
+    }
+    rect(mut s,a,0x452d36,-17.0,-91.0,321.0,29.0,5.0)
+    box(mut s,a,0xb36b49,-12.0,-89.0,315.0,6.0)
+    box(mut s,a,HONEY,-9.0,-196.0,297.0,4.0)
+    rect(mut s,a,0x693931,-16.0,-464.0,317.0,23.0,3.5)
+    box(mut s,a,0xec9559,-13.0,-459.0,310.0,6.0)
+}
 fn streetcar(mut s:[u32],p:Pen,t:f64,open:f64) {
-    if p.fade(800.0,-270.0,940.0) {return}
+    if p.fade(800.0,-270.0,1190.0) {return}
+    cab(mut s,p)
+    cab(mut s,p.at(1600.0,0.0).scale(-1.0,1.0))
     box(mut s,p,0x362632,286.0,-91.0,1019.0,50.0)
     box(mut s,p,0x784042,366.0,-67.0,801.0,43.0)
     for i in 0..4u64 {
@@ -180,7 +214,8 @@ fn streetcar(mut s:[u32],p:Pen,t:f64,open:f64) {
     }
     rect(mut s,p,0x1d3441,720.0,-477.0,156.0,63.0,3.6)
     ln(mut s,p,HONEY,724.0,-472.0,873.0,-472.0,1.7)
-    line(mut s,p,LIGHT,6.0,[787.0,-458.0,809.0,-458.0,791.0,-430.0])
+    let number=if p.a*p.d-p.b*p.c<0.0 {p.at(1596.0,0.0).scale(-1.0,1.0)} else {p}
+    line(mut s,number,LIGHT,6.0,[787.0,-458.0,809.0,-458.0,791.0,-430.0])
     for i in 0..2u64 {
         let x=746.0+i.to_f64()*105.0
         dot(mut s,p,HONEY,x,-445.0,4.0)

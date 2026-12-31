@@ -1,0 +1,91 @@
+namespace tram
+
+// Coordinates are right, down and toward the lens. Rotate a rigid assembly
+// once, then mount painted faces and props at different depths on that basis.
+@derive(Copy)
+struct Vec {x:f64,y:f64,z:f64}
+fn xyz(x:f64,y:f64,z:f64)->Vec {Vec{x,y,z}}
+@derive(Copy)
+struct View {sx:f64,cx:f64,sy:f64,cy:f64,f:f64}
+fn lens(yaw:f64,pitch:f64,f:f64)->View {
+    let (sy,cy)=yaw.sin_cos()
+    let (sx,cx)=pitch.sin_cos()
+    View{sx,cx,sy,cy,f}
+}
+fn View.axis(a:View,x:f64,y:f64,z:f64)->Vec {
+    let dep=z*a.cy-x*a.sy
+    xyz(x*a.cy+z*a.sy,y*a.cx+dep*a.sx,dep*a.cx-y*a.sx)
+}
+fn View.pin(a:View,p:Pen,x:f64,y:f64,z:f64)->Pen {
+    let v=a.axis(x,y,z)
+    let k=a.f/(a.f-v.z)
+    p.at(v.x*k,v.y*k).zoom(k)
+}
+// Project a sheet with local origin o, column i and row j. The perspective
+// divide happens at stroke vertices, before rasterisation. Adjacent faces
+// meet at identical screen positions even when the camera moves past an edge.
+fn sheet(p:Pen,o:Vec,i:Vec,j:Vec,f:f64)->Pen {
+    let w=1.0-o.z/f
+    let g= -i.z/f
+    let h= -j.z/f
+    let k=1.0/(w+p.u*o.x+p.v*o.y)
+    Pen{
+        a:(p.a*i.x+p.c*i.y+p.x*g)*k,
+        b:(p.b*i.x+p.d*i.y+p.y*g)*k,
+        c:(p.a*j.x+p.c*j.y+p.x*h)*k,
+        d:(p.b*j.x+p.d*j.y+p.y*h)*k,
+        x:(p.a*o.x+p.c*o.y+p.x*w)*k,
+        y:(p.b*o.x+p.d*o.y+p.y*w)*k,
+        u:(p.u*i.x+p.v*i.y+g)*k,
+        v:(p.u*j.x+p.v*j.y+h)*k,
+        k:p.k*k,..p
+    }
+}
+fn View.panel(a:View,p:Pen,z:f64)->Pen {
+    sheet(p,a.axis(0.0,0.0,z),a.axis(1.0,0.0,0.0),a.axis(0.0,1.0,0.0),a.f)
+}
+// A camera move in composition space. Depth ratio is focal distance divided
+// by scene depth. A ratio of 1 tracks the action, 0 leaves the horizon still.
+fn plane(p:Pen,x:f64,y:f64,advance:f64,ratio:f64)->Pen {
+    let k=1.0/(1.0-advance*ratio)
+    p.at(800.0,450.0).zoom(k).at(-800.0-x*ratio,-450.0-y*ratio)
+}
+
+// Distant painted layers inherit only a fraction of a push-in. Keep the
+// horizon anchored under a moving camera, but retain the roll of the shot.
+fn distance_layer(p:Pen,ratio:f64)->Pen {
+    let actual=p.k*1600.0/p.w.to_f64()
+    let k=(1.0+(actual-1.0)*ratio)/actual
+    p.at(800.0,450.0).zoom(k).at(-800.0,-450.0)
+}
+// Back edge of the wall recedes towards the same vanishing point as the
+// paving. Two walls can share a floor edge even when the lens passes it.
+fn return_wall(mut s:[u32],p:Pen,x:f64,y:f64,height:f64,key:u64,side:f64) {
+    if (x-800.0)*side<2.0 {return}
+    let a=sheet(p.at(800.0,y-285.0),xyz(x-800.0,285.0,0.0),xyz(0.0,0.0,-1.65),xyz(0.0,height,0.0),1450.0)
+    let c=paint(key)
+    let d=mix(c,0x44273b,if side>0.0 {0.59} else {0.26})
+    box(mut s,a,d,0.0,-865.0,394.0,866.0)
+    for i in 0..4u64 {
+        let h= -757.0+186.0*i.to_f64()
+        for j in 0..3u64 {
+            let r=a.at(45.0+123.0*j.to_f64(),h)
+            rect(mut s,r,mix(d,INK,0.56),-27.0,-50.0,61.0,110.0,2.1)
+            box(mut s,r,0x42555c,-23.0,-37.0,47.0,84.0)
+            box(mut s,r,0x332a3a,-19.0,-28.0,39.0,71.0)
+            box(mut s,r,mix(c,HONEY,0.36),-31.0,55.0,67.0,5.0)
+            box(mut s,r,0x473642,-36.0,61.0,81.0,15.0)
+        }
+        box(mut s,a,mix(d,INK,0.41),0.0,h+75.0,396.0,14.0)
+    }
+    box(mut s,a,0x593340,0.0,-863.0,392.0,34.0)
+    box(mut s,a,0xb35a42,-6.0,-881.0,402.0,21.0)
+    box(mut s,a,0x62404a,0.0,-98.0,396.0,110.0)
+    box(mut s,a,c,0.0,-98.0,396.0,8.0)
+    ln(mut s,a,0x69313a,391.0,-870.0,391.0,0.0,7.0)
+}
+fn block(mut s:[u32],p:Pen,x:f64,y:f64,k:f64,h:f64,key:u64,shops:bool) {
+    return_wall(mut s,p,x,y,h,key,1.0)
+    return_wall(mut s,p,x+412.0*k,y,h,key,-1.0)
+    facade(mut s,p.at(x,y).scale(k,h),key,shops)
+}

@@ -167,13 +167,20 @@ fn wires(mut s:[u32],p:Pen,t:f64,key:u64,low:f64) {
 fn arcade(mut s:[u32],p:Pen,travel:f64,y:f64,k:f64) {
     let offset=travel/k
     let id=(offset/412.0).floor()
-    for j in 0..12u64 {
-        let x=(j.to_f64()-3.0)*412.0-wrap(offset,412.0)
-        if x*k>2050.0 || x*k< -1000.0 {continue}
-        let key=wrap(id+j.to_f64(),47.0).to_u32_sat().to_u64()+1u64
-        if key%6u64==2u64 || key%6u64==1u64 {continue}
-        let a=p.at(x*k,y).scale(k,k*(0.6+0.63*rnd(key+10u64)))
-        facade(mut s,a,key,key%4u64!=2u64)
+    for layer in 0..2u64 {
+        for j in 0..15u64 {
+            let x=((j.to_f64()-3.0)*412.0-wrap(offset,412.0))*k
+            if x>2460.0 || x< -1180.0 {continue}
+            let key=wrap(id+j.to_f64(),47.0).to_u32_sat().to_u64()+1u64
+            if key%6u64==2u64 || key%6u64==1u64 {continue}
+            let h=k*(0.64+0.58*rnd(key+10u64))
+            if layer==0 {
+                return_wall(mut s,p,x,y,h,key,1.0)
+                return_wall(mut s,p,x+412.0*k,y,h,key,-1.0)
+            } else {
+                facade(mut s,p.at(x,y).scale(k,h),key,key%4u64!=2u64)
+            }
+        }
     }
 }
 fn paving(mut s:[u32],p:Pen,travel:f64,h:f64) {
@@ -181,38 +188,64 @@ fn paving(mut s:[u32],p:Pen,travel:f64,h:f64) {
     box(mut s,p,0xf1bf82,-580.0,h,2800.0,61.0)
     box(mut s,p,0x883f38,-580.0,h+57.0,2800.0,16.0)
     box(mut s,p,0x682d31,-580.0,h+71.0,2800.0,7.0)
-    for j in 0..8u64 {
+    // Rows are slices of a perspective ground. Each seam travels at the
+    // projected velocity for its depth, including the texture on each stone.
+    for j in 0..10u64 {
         let f=j.to_f64()
-        let y=h+f*f*8.0
-        brush(mut s,p,0xb66d51,-390.0,y,2140.0,y+1.0,2.0,3.0)
+        let y=f*f*8.0
+        let v=(f+1.0)*(f+1.0)*8.0
+        let near=(285.0+v)/437.0
+        let far=(285.0+y)/437.0
+        let offset=travel+(j%2u64).to_f64()*148.0
+        let passed=(offset/296.0).floor()
+        brush(mut s,p,0x995447,-526.0,h+y,2170.0,h+y+1.0,1.4*far,3.0*far)
         for i in 0..17u64 {
-            let a=260.0+f*25.0
-            let x=(i.to_f64()-3.0)*a-wrap(travel+(j%2u64).to_f64()*137.0,a)
-            let z=(x-800.0)/14.0
-            let c=mix(0xc47552,0xf0ad74,rnd(wrap(i.to_f64()+f*3.0+((travel+(j%2u64).to_f64()*137.0)/a).floor(),9.0).to_u32_sat().to_u64()))
-            q(mut s,p,c,x+9.0,y+3.0,x+a-14.0,y+2.0,x+a+z-5.0,y+3.0+13.0*f,x+z+11.0,y+4.0+14.0*f)
-            brush(mut s,p,0xffc783,x,y+3.0,x+a-38.0,y+2.0,2.0+f,0.0)
-            ln(mut s,p,0x9c614e,x,y,x+z,y+14.0*f+8.0,1.2)
+            let a=(i.to_f64()-8.0)*296.0-wrap(offset,296.0)
+            let x=800.0+a*far
+            if x>2300.0 || x< -900.0 {continue}
+            let z=800.0+a*near
+            let seed=wrap(passed+i.to_f64()+f*73.0,1081.0).to_u32_sat().to_u64()
+            let c=mix(0xc07152,0xf8b476,rnd(seed))
+            q(mut s,p,c,x+8.0,h+y+2.0,x+287.0*far,h+y+2.0,z+287.0*near,h+v-2.0,z+8.0,h+v-1.0)
+            brush(mut s,p,0xffce86,x,h+y+3.0,x+248.0*far,h+y+2.0,3.7*near,0.0)
+            ln(mut s,p,0x904b46,x,h+y,z,h+v,1.42*far)
         }
     }
-    for i in 0..126u64 {
+    for i in 0..168u64 {
         let j=i*3u64
-        let x=wrap(2210.0*rnd(j+5u64)-travel,2210.0)-220.0
-        let y=h+rnd(j+4u64)*460.0
-        brush(mut s,p,if i%2u64==1u64 {0xf3b77c} else {0xab5b46},x,y,x+19.0+12.0*rnd(j+3u64),y+1.0,0.5,1.0+4.0*rnd(j+2u64))
+        let y=rnd(j+4u64)*484.0
+        let k=(285.0+y)/437.0
+        let x=800.0+(wrap(4060.0*rnd(j+5u64)-travel,4060.0)-2030.0)*k
+        brush(mut s,p,if i%2u64==1u64 {0xffcb87} else {0xab5b46},x,h+y,x+(19.0+12.0*rnd(j+3u64))*k,h+y+1.0,0.5,1.0+4.0*rnd(j+2u64))
     }
 }
 fn street(mut s:[u32],p:Pen,t:f64,travel:f64) {
-    seaside(mut s,p,t,378.0,-wrap(travel*0.019,470.0))
+    let sea_view=distance_layer(p,0.19)
+    seaside(mut s,sea_view,t,378.0,-139.0-travel*0.028)
+    box(mut s,p,over(0xffe9b4,0.09),-540.0,-270.0,2780.0,1080.0)
     box(mut s,p,0xc97754,-412.0,597.0,2680.0,68.0)
     box(mut s,p,0xffdca9,-412.0,584.0,2680.0,16.0)
     box(mut s,p,0x8c4b43,-410.0,601.0,2680.0,14.0)
-    arcade(mut s,p,0.78*travel,665.0,0.76)
+    box(mut s,p,0xfdc781,-770.0,615.0,3170.0,58.0)
+    // Raised promenade and the strips of shadow behind the houses.
+    let fronts=distance_layer(p,0.83)
+    box(mut s,fronts,0xc07855,-790.0,573.0,3120.0,97.0)
+    box(mut s,fronts,0xfbd996,-790.0,574.0,3120.0,9.0)
+    box(mut s,fronts,0xffb96d,-790.0,615.0,3120.0,58.0)
+    arcade(mut s,fronts,0.688*travel,665.0,0.76)
     paving(mut s,p,travel,665.0)
     // Cool shadows underneath the roofs, lifted a little by dusty air.
     box(mut s,p,over(0xffd495,0.14),-250.0,-190.0,2100.0,857.0)
     q(mut s,p,over(0x38415a,0.27),-360.0,651.0,1870.0,618.0,1930.0,711.0,-200.0,692.0)
-    wires(mut s,p.at(-wrap(travel*0.21,308.0),-110.0),t,342u64,231.0)
+    // A continuous run of catenaries. Wrapping a single wire on screen
+    // would make every pennant jump together on a long tracking shot.
+    let dx=travel*0.947
+    for j in 0..3u64 {
+        let x=(j.to_f64()-1.0)*2020.0-wrap(dx,2020.0)+220.0
+        if x< -1900.0 || x>2090.0 {continue}
+        let key=wrap((dx/2020.0).floor()+j.to_f64(),80.0).to_u32_sat().to_u64()
+        wires(mut s,p.at(x,-110.0),t,342u64+key*31u64,231.0)
+    }
 }
 fn rush(mut s:[u32],p:Pen,t:f64,n:u64) {
     for i in 0..n {

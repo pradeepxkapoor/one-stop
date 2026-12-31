@@ -1,7 +1,18 @@
 namespace tram
 
 fn last_window(mut s:[u32],p:Pen,t:f64) {
-    let a=p.shear(0.0,-0.055)
+    let lens0=lens(-0.089-0.255*ease(t,1.906,3.894),0.026,2386.0)
+    let origin=p.at(912.0,307.0).shear(0.0,-0.052)
+    let a=lens0.panel(origin,0.0).at(-912.0,-351.0)
+    let end=sheet(origin,lens0.axis(0.0,0.0,0.0),lens0.axis(0.0,0.0,-1.0),lens0.axis(0.0,1.0,0.0),lens0.f)
+    box(mut s,end,0x512e32,0.0,-576.0,386.0,1023.0)
+    box(mut s,end,0xb67348,0.0,-432.0,386.0,694.0)
+    rect(mut s,end,0x6b3833,54.0,-318.0,289.0,550.0,6.0)
+    rect(mut s,end,0x183c44,79.0,-301.0,242.0,516.0,7.0)
+    q(mut s,end,0x355c61,101.0,-133.0,308.0,-296.0,308.0,-186.0,101.0,-27.0)
+    box(mut s,end,0x143f47,0.0,263.0,386.0,158.0)
+    box(mut s,end,0xed9a53,0.0,262.0,386.0,15.0)
+    box(mut s,end,0xa76237,0.0,387.0,386.0,11.0)
     // Rear corner, varnish, brass rail and the unglazed final aperture.
     rect(mut s,a,0x7a4231,-435.0,-225.0,1348.0,1023.0,6.0)
     rect(mut s,a,0xf5cc8d,-438.0,-81.0,1337.0,824.0,5.0)
@@ -40,16 +51,20 @@ fn last_window(mut s:[u32],p:Pen,t:f64) {
     rod(mut s,a,INK,-91.0,113.0,619.0,113.0,22.0)
     rod(mut s,a,BRASS,-91.0,113.0,619.0,113.0,14.0)
     ln(mut s,a,LIGHT,-91.0,109.0,617.0,109.0,4.0)
-    let ready=ease(t,0.21,0.96)
-    let go=ease(t,1.14,1.54)
-    let wave=beat(t*2.46)*go
-    let v=0.128*beat(t*0.893)-0.19*ease(t,2.47,3.44)
+    // The train picks up speed. The elbow rides the sling, the loose
+    // shoulder hangs below, and the fingers lead each alternate wave.
+    let ready=ease(t,0.041,1.191)
+    let go=ease(t,0.977,1.424)
+    let salute=beat((t-1.306)/0.41+0.25)
+    let wave=go*salute
+    let elbow_wave=go*beat((t-1.306)/0.41+0.084)
+    let v=0.113*beat(t*0.751)-0.24*ease(t,2.227,3.191)+0.033*elbow_wave
     let rail=a.local(290.0,115.0,v,0.68)
     sling(mut s,rail,false)
-    let hook=rail.at(0.0,354.0).zoom(2.13).rot(-v)
-    let pivot=1.04+1.04*ready+0.146*wave
-    let d=foot(116.0*pivot.sin(),116.0*pivot.cos(),-pivot-0.78*ready+0.518*wave)
-    let r=0.31+0.28*beat(t*1.17)
+    let hook=rail.at(0.0,361.0).zoom(2.13).rot(-v)
+    let pivot=0.952+1.162*ready+0.205*elbow_wave+0.124*recoil(t,0.857,1.78,2.69)
+    let d=foot(116.0*pivot.sin(),116.0*pivot.cos(),-pivot-0.879*ready+0.741*wave)
+    let r=0.274+0.26*beat(t*0.757-0.163)-0.131*elbow_wave-0.471*ease(t,2.496,3.627)
     hook_arm(mut s,hook,t,pt(-102.0*r.sin(),102.0*r.cos()),pt(0.0,0.0),d,0.24+0.76*go,1.0)
     sling(mut s,rail,true)
     alerts(mut s,hook.at(150.0,-73.0).rot(-0.19),pulse(t,1.36,1.58,2.01)*0.73)
@@ -60,16 +75,60 @@ fn last_window(mut s:[u32],p:Pen,t:f64) {
         brush(mut s,a,if i%2u64==1u64 {0x90b198} else {0x145357},x-53.0,y,x,y+0.5,0.15,1.0+3.0*rnd(40u64+i))
     }
 }
+fn orange_roll(mut s:[u32],p:Pen,t:f64) {
+    // Bounces shorten with each impact. The fruit keeps rolling between
+    // impacts at its current speed, with rotation set by the distance run.
+    let x= -235.0+t*(514.0-63.0*t)
+    let hop=if t<1.009 {arc(ramp(t,0.0,1.009))*89.0}
+    else if t<1.943 {arc(ramp(t,1.009,1.943))*71.0}
+    else if t<2.514 {arc(ramp(t,1.943,2.514))*26.5}
+    else if t<2.806 {arc(ramp(t,2.514,2.806))*6.96}
+    else {arc(ramp(t,2.806,2.953))*1.73}
+    let y=825.0-0.021*x
+    let k=2.04-0.000132*x
+    o(mut s,p,over(INK,0.37-0.0021*hop),x+7.0,y,41.0+0.26*hop,8.0)
+    fruit(mut s,p.local(x,y-k*19.8-hop,x/39.64, k),6u64)
+}
+fn farewell_pose(mut s:[u32],p:Pen,t:f64,go:f64) {
+    // First his eyes drop to the socket. His chin trails the change of
+    // direction, then follows the odd little tune of the answering hand.
+    let glance=pulse(t,0.386,0.909,1.392)
+    let answer=ease(t,1.146,1.566)
+    let echo=recoil(t,1.306,1.932,3.16)
+    let resolve=ease(t,2.311,2.826)
+    let coil=pulse(t,2.741,3.172,3.537)
+    let take=ease(t,3.135,3.919)
+    let dash=677.0*cruise(t,3.234,3.739)
+    let breath=beat(t*0.453+0.125)
+    let neck=1.016-0.341*glance+0.156*answer+0.152*echo-0.246*resolve-0.19*coil+0.107*take+0.043*breath
+    let lean= -0.084+0.128*glance-0.047*echo+0.082*coil-0.175*take+0.027*breath
+    let x=1151.0+13.0*beat(t*0.49)-20.0*glance+31.0*coil-dash
+    let y=848.0+12.0*glance+6.0*breath+29.0*coil-21.0*arc(take)
+    let body=p.at(x,y).zoom(1.742)
+    let tilt=pulse(t,0.492,1.047,1.476)
+    let face= -0.743+0.573*glance+0.257*answer-0.322*resolve-0.168*take+0.064*echo+0.046*breath
+    let blink=pulse(t,1.036,1.113,1.201)+pulse(t,2.137,2.226,2.333)
+    let pose=Act{bare:true,punched:true,turn:0.13-0.063*glance,torso:lean,yaw:face,neck,
+        chin:0.078-0.291*tilt+0.087*answer+0.058*echo-0.167*resolve+0.18*take,
+        eye:0.891*resolve-0.392*glance,blink,rock:-0.04*tilt-0.041*echo+0.054*go,
+        wind:-0.142-0.41*go-0.614*take+0.39*echo,voice:0.18+0.82*answer-0.91*resolve}
+    bot(mut s,body,t,pose)
+    let r=body.rot(lean)
+    socket(mut s,r,t,0.27+0.65*go+0.52*take)
+    head_hold(mut s,r,t,1.0,pose)
+    alerts(mut s,r.at(-132.0,-301.0).rot(PI+0.33),pulse(t,1.23,1.51,1.97)*0.91)
+}
 fn goodbye(mut s:[u32],p:Pen,t:f64) {
-    let reveal=ease(t,0.0,0.69)
-    let glance=pulse(t,0.71,1.03,1.42)
-    let beat1=ease(t,1.33,1.56)
-    let stern=ease(t,2.38,2.89)
-    let go=ease(t,2.43,3.75)
-    let snap=ease(t,3.23,3.71)
-    let travel=1227.0*go*go
-    let c=p.local(806.0,456.0,0.017-0.029*reveal,1.83-0.78*reveal+0.066*stern).at(-1110.0+301.0*reveal,-428.0+52.0*go)
-    seaside(mut s,c,t,477.0,-72.0)
+    let reveal=ease(t,-0.133,0.942)
+    let go=ease(t,2.211,3.713)
+    let travel= -66.0+39.0*t+95.0*(t-cruise(t,0.0,0.413))+1228.0*cruise(t,2.211,3.459)
+    let track=p.local(800.0,450.0,0.018-0.034*reveal+0.016*go,1.0).at(-800.0,-450.0)
+    let px=307.0-328.0*reveal+13.0*t-66.0*go
+    let py= -24.0+36.0*reveal+9.0*go
+    let push=0.462-0.424*reveal+0.012*t+0.041*go
+    let c=plane(track,px,py,push,1.0)
+    let far=plane(track,px,py,push,0.44)
+    seaside(mut s,far,t,477.0,-72.0)
     paving(mut s,c,0.0,715.0)
     for i in 0..9u64 {
         let x=i.to_f64()*229.0-123.0
@@ -81,26 +140,16 @@ fn goodbye(mut s:[u32],p:Pen,t:f64) {
     post(mut s,c.at(1531.0,716.0).zoom(0.87))
     awning(mut s,c.at(1147.0,-76.0),886.0,145.0,51.0,TOMATO,9u64)
     flower(mut s,c.local(1534.0,213.0,0.0,3.16),72u64)
-    o(mut s,c,over(INK,0.28),-94.0-travel,764.0,1050.0,47.0)
-    last_window(mut s,c.at(-travel,-32.0+1.6*beat(t*4.0)),t)
+    let rear=plane(track,px,py,push,0.821)
+    o(mut s,rear,over(INK,0.28),-94.0-travel,753.0,1050.0,47.0)
+    last_window(mut s,rear.at(-travel,-18.0+1.6*beat(t*4.0)),t)
     for i in 0..4u64 {
         let u=i.to_f64()
         let k=cyc(t*0.42+0.41*u)
         let f=c.local(769.0-891.0*k-travel*0.37,746.0+57.0*beat(k)-91.0*go-37.0*u,3.0*k+u,0.94+0.52*rnd(i))
         ticket(mut s,f.scale(1.0,0.1+0.87*beat(k*1.81).abs()),true)
     }
-    let u=ramp(t,0.26,3.41)
-    let x= -151.0+963.0*u
-    let y=803.0-47.0*arc(cyc(u*3.0))*damp(u,2.86)
-    o(mut s,c,over(INK,0.33),x+11.0,843.0,56.0,11.0)
-    fruit(mut s,c.local(x,y,21.0*u,1.98),6u64)
-    let wait=1.0-0.29*glance+0.18*beat1-0.26*stern
-    let body=c.local(1157.0-118.0*snap,851.0+43.0*snap+14.0*glance,-0.046-0.17*snap,1.74)
-    let face= -0.68+0.53*glance+0.27*beat1-0.31*stern
-    let pose=Act{bare:true,punched:true,turn:0.13,yaw:face,chin:0.053-0.28*glance+0.09*beat1,eye:0.93*stern-0.23*glance,blink:pulse(t,1.07,1.13,1.2)+pulse(t,2.18,2.24,2.33),neck:wait,wind:-0.14-0.89*go,voice:0.18+0.82*beat1-0.91*stern}
-    bot(mut s,body,t,pose)
-    socket(mut s,body,t,0.27+0.65*go)
-    head_hold(mut s,body,t,1.0,wait,face)
-    alerts(mut s,body.at(-132.0,-301.0).rot(PI+0.33),pulse(t,1.23,1.51,1.97)*0.91)
-    if t>3.21 {rush(mut s,p,t,15u64)}
+    orange_roll(mut s,c,t)
+    farewell_pose(mut s,c,t,go)
+    if t>3.21 {rush(mut s,p.scale(-1.0,1.0).at(-1600.0,0.0),t,15u64)}
 }

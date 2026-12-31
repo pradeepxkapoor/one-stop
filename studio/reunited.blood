@@ -16,57 +16,84 @@ fn wrench(mut s:[u32],p:Pen,t:f64,spin:f64) {
 // The neck is threaded. The back of the case comes round twice and the
 // mast continues vibrating after the ratchet has returned to its stop.
 fn fasten(mut s:[u32],p:Pen,t:f64) {
-    let k=ease(t,1.388,2.206)
+    let k=ease(t,1.388,2.196)
     let w=2.0*k
-    let r=1.0-0.61*ease(t,2.11,2.35)
-    let a=beat(w+0.043)
-    let b=(TAU*(w+0.043)).cos()
-    let z=beat((t-2.19)*4.45)*damp(t-2.19,6.5)
+    let z=recoil(t,2.19,4.45,6.5)
     let face=p.rot(0.11*z+0.046*beat(w))
-    shell(mut s,face,t,a*r,-0.21*(1.0-k),0.97*arc(k),0.26-1.16*k,1.32*arc(k)+1.61*z,b<0.0)
+    let angle=TAU*w+0.27-0.14*k+0.105*z+0.192*ease(t,2.172,2.527)-0.326*ease(t,2.474,2.991)
+    shell(mut s,face,t,angle,-0.21*(1.0-k),0.97*arc(k),0.88-1.78*k,1.32*arc(k)+1.61*z)
     if k>0.0 && k<1.0 {
         wrench(mut s,p,t,arc(k))
     }
     spark(mut s,p.at(101.0,43.0).zoom(0.6),(t-2.18)/0.24,13u64,HONEY)
 }
-fn assemble(mut s:[u32],p:Pen,t:f64) {
-    let h=ease(t,-0.018,0.53)
-    let send=ease(t,0.55,0.88)
-    let pull=ease(t,0.92,1.38)
+// Carry the head on the hand until release, then fly to the moving
+// collar. Its position, scale, yaw and tilt match fasten at the catch.
+fn catch_case(mut s:[u32],p:Pen,t:f64,x:f64,y:f64,h:f64,swat:f64) {
+    let touch=ease(t,0.476,0.606)
+    let send=ease(t,0.537,0.968)
     let toss=ramp(t,0.738,1.388)
-    let close=ease(t,1.07,1.85)
-    let j=pulse(t,0.42,0.554,0.76)
-    let v=beat((t-1.386)*3.5)*damp(t-1.386,3.86)
-    let tr=beat(t*4.0)*2.0
-    let a=p.local(800.0,450.0,0.014+0.016*j-0.029*close,1.04+0.48*close).at(-809.0,-442.0-tr+52.0*close)
-    inside(mut s,a,t,722.0*t+800.0)
+    let lean=0.097*recoil(t,0.519,2.56,5.21)
+    let angle=(-0.134-0.086*ease(t,0.0,0.425)+0.19*touch+lean)*(1.0-toss)+0.402*arc(toss)
+    let yaw=0.39+0.133*ease(t,0.106,0.487)-0.252*ease(t,0.616,1.388)
+    let lid=0.072-0.282*ease(t,0.38,1.322)
+    let k=1.79-0.5*ease(t,0.519,1.388)
+    let span=k*support(t,angle,yaw,lid,0.0)
+    let launch=cruise(t,0.559,0.706)
+    let xx=lerp(448.0+214.0*launch,x+1.29,toss)-26.0*arc(toss)
+    let yy=lerp(lerp(608.0-span,450.0,touch)-739.0*launch,y-1.29*(233.0+h),toss)-81.0*arc(toss)
+    o(mut s,p,over(WINE,0.48*(1.0-send)),427.0+38.0*send,613.0,129.0*(1.0-send),12.0)
+    head(mut s,p.local(xx,yy,angle,k),t,yaw,lid,swat,0.33+0.55*send,0.26*(1.0-toss)+0.61*arc(toss))
+    spark(mut s,p.at(498.0,578.0).scale(1.0,0.41),(t-0.519)*3.0,14u64,CLOUD)
+}
+fn scoop(t:f64,x:f64,y:f64)->Toe {
+    let j=ease(t,0.27,0.523)
+    let v=cruise(t,0.554,0.696)
+    let palm=foot((537.0-38.0*j+237.0*v-x)/1.29,(594.0-773.0*v-y)/1.29,1.51+0.882*ease(t,0.524,0.959))
+    let arrive=reach(foot(-164.0,-21.0,0.88),palm,j,-39.0,-28.0)
+    let send=reach(arrive,foot(-186.0,-209.0,2.462),ease(t,0.699,1.039),-17.0,-21.0)
+    let arm=reach(send,foot(-112.0,52.0,-0.15),ease(t,0.941,2.433),-78.0,19.0)
+    reach(arm,foot(-225.0,-86.0,1.35),ease(t,2.329,3.202),-28.0,8.0)
+}
+fn assemble(mut s:[u32],p:Pen,t:f64) {
+    let fall=ramp(t,-0.062,0.519)
+    let hit=recoil(t,0.519,2.347,5.97)
+    let load=ease(t,0.705,1.414)
+    let seat=recoil(t,1.388,3.262,4.7)
+    let lock=recoil(t,2.196,3.42,6.71)
+    let step_in=ease(t,2.153,3.087)
+    let close=ease(t,0.833,2.324)
+    let swat=pulse(t,0.457,0.553,0.715)
+    let roll=0.018+0.024*hit-0.034*close-0.027*seat+0.01*lock
+    let lens_in=0.035+0.025*t+0.241*close-0.041*step_in
+    let c=p.local(800.0,450.0,roll,1.0).at(-800.0,-450.0)
+    let a=plane(c,9.0-84.0*arc(load)+79.0*step_in,-8.0+15.0*hit-57.0*close+3.0*beat(t*2.92),lens_in,1.0)
+    inside(mut s,a,t,3290.0+722.0*t)
     skylight(mut s,a,t)
-    let actor=a.local(1343.0+126.0*j+42.0*close,533.0+31.0*j,0.11*j-0.12*close,1.54).scale(-1.0,1.0)
-    conductor(mut s,actor,t,0.09+0.71*j+0.51*pull-0.26*close,-0.196+0.32*h-0.19*send)
-    punch(mut s,a.local(1120.0+121.0*h,662.0+71.0*h,PI-0.07+0.34*h,1.19).scale(1.0,-1.0),0.0)
-    let x=816.0-57.0*j+31.0*send
-    let y= -411.0+1076.0*h+69.0*j+9.0*v
+    let duck=ease(t,0.337,0.626)
+    let lurch=duck-ease(t,0.569,1.193)+0.31*hit
+    let actor=a.local(1316.0+127.0*lurch+57.0*close-43.0*step_in,516.0+46.0*lurch+19.0*seat,0.116*lurch-0.12*close+0.13*step_in,1.54).scale(-1.0,1.0)
+    conductor(mut s,actor,t,0.09+0.733*lurch+0.51*load-0.26*close,-0.196+0.318*fall-0.19*load+0.08*lock)
+    punch(mut s,a.local(1104.0+179.0*duck-56.0*load,592.0+135.0*duck+33.0*hit-16.0*load,PI-0.07+0.34*duck-0.09*load,1.19).scale(1.0,-1.0),0.0)
+    let x=869.0-77.0*fall-39.0*hit+28.0*load+39.0*step_in+10.0*beat(0.552*t)
+    let y=657.0-1073.0*(1.0-fall)*(1.0+0.728*fall)+132.0*hit+33.0*seat+11.0*lock+9.0*step_in
     let body=a.at(x,y).zoom(1.29)
-    let far=toe_blend(foot(165.0,71.0,-0.32),foot(197.0,-213.0,-2.48),h)
-    let f=toe_blend(far,foot(102.0,36.0,0.19),ease(t,0.78,1.97))
-    let slap=toe_blend(foot(-185.0,-8.0,0.91),foot(-197.0,-112.0,1.88),h)
-    let lift=toe_blend(slap,foot(-172.0,-272.0,2.74),send)
-    let arm_l=toe_blend(lift,foot(-118.0,47.0,-0.17),ease(t,1.77,2.57))
-    let legs=foot(-69.0-j*52.0,231.0-64.0*j,-0.15*j)
-    let rear=foot(67.0+66.0*j,226.0-57.0*j,0.0)
-    let act=Act{fore:legs,rear,hand:arm_l,other:f,elbow:-1.0,second:1.0,lost:true,spread:0.87-0.43*close,pose:0.8-0.51*close,wind:1.1-0.85*h,turn:0.1,punched:true}
+    let far=reach(foot(165.0,71.0,-0.32),foot(197.0,-213.0,-2.48),ease(t,0.084,0.653),62.0,-12.0)
+    let f=reach(far,foot(126.0+13.0*lock-27.0*step_in,43.0-7.0*step_in,-0.088),ease(t,0.614,1.853),53.0,34.0)
+    let arm_l=scoop(t,x,y)
+    let floor=1008.0
+    let h=((floor-y)/1.29).min(272.1)
+    let angle=0.39*(1.0-ease(t,0.357,0.612))+0.2*step_in
+    let legs=foot((693.0-x)/1.29,lerp(197.0,h-sole(angle),fall*fall),angle)
+    let rear=foot((906.0-x)/1.29,lerp(212.0,h-36.0,fall*fall),0.0)
+    let act=Act{fore:legs,rear,hand:arm_l,other:f,elbow:-1.0,second:1.0,lost:true,
+        spread:0.87-0.48*close+0.35*step_in,pose:0.77-0.46*close,
+        wind:1.1-0.85*fall+0.47*hit,turn:0.1+0.073*seat,punched:true}
     bot(mut s,body,t,act)
-    let height=49.0+31.0*pull-37.0*ease(t,1.41,2.21)-48.0*v
+    let height=48.0+34.0*load-38.0*ease(t,1.398,2.216)-43.0*seat-10.0*lock+6.0*step_in
     spring(mut s,body,1.0,-170.0,height,39.0)
     if t<1.388 {
-        let xx=437.0+64.0*send+(x-501.0)*toss
-        let yy=460.0-83.0*send+(y-1.29*(233.0+height)-377.0)*toss-172.0*arc(toss)
-        o(mut s,a,over(WINE,0.7),431.0,614.0,145.0*(1.0-send),11.0)
-        let face=a.local(xx,yy,-0.19+0.21*j+0.19*toss+0.47*arc(toss),1.7-0.41*send)
-        head(mut s,face,t,0.48-0.21*toss,0.0,j,0.23+0.65*send,0.27+0.59*arc(toss))
-        if t>0.47 {
-            spark(mut s,a.at(489.0,574.0).scale(1.0,0.41),(t-0.48)*3.0,14u64,CLOUD)
-        }
+        catch_case(mut s,a,t,x,y,height,swat)
     } else {
         fasten(mut s,body.at(1.0,-233.0-height),t)
         spark(mut s,body.at(0.0,-196.0).scale(1.26,0.61),(t-1.388)*3.42,19u64,HONEY)

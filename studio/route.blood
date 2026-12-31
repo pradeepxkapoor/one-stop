@@ -81,11 +81,11 @@ fn stop_clock(mut s:[u32],p:Pen,t:f64) {
     line(mut s,p,LIGHT,9.0,[-19.0,137.0,20.0,137.0,-11.0,184.0])
     box(mut s,p,LIGHT,-15.0,160.0,31.0,5.0)
 }
-fn platform(mut s:[u32],p:Pen,t:f64) {
-    seaside(mut s,p,t,445.0,-183.0)
+fn platform(mut s:[u32],p:Pen,back:Pen,t:f64) {
+    seaside(mut s,back,t,445.0,-183.0)
     // Three elliptical concrete roofs on successive cantilevers.
-    for j in 0..4u64 {
-        let a=p.at(j.to_f64()*657.0-201.0,64.0)
+    for j in 0..5u64 {
+        let a=p.at(j.to_f64()*657.0-858.0,64.0)
         q(mut s,a,0x97473a,0.0,0.0,615.0,22.0,420.0,120.0,-77.0,69.0)
         q(mut s,a,0xfca577,43.0,60.0,162.0,77.0,121.0,682.0,17.0,682.0)
         q(mut s,a,0xbb5b47,17.0,69.0,56.0,66.0,60.0,680.0,-8.0,680.0)
@@ -93,35 +93,40 @@ fn platform(mut s:[u32],p:Pen,t:f64) {
         q(mut s,a,0xfbb987,-21.0,-16.0,642.0,-16.0,623.0,34.0,-33.0,33.0)
         ln(mut s,a,0xffdf9e,-19.0,-15.0,641.0,-15.0,5.0)
     }
-    box(mut s,p,ROOF,-300.0,649.0,2360.0,130.0)
-    box(mut s,p,LIME,-300.0,635.0,2360.0,18.0)
-    paving(mut s,p,0.0,719.0)
-    box(mut s,p,INK,-400.0,724.0,2400.0,12.0)
-    box(mut s,p,0xffcf7c,-400.0,753.0,2400.0,5.0)
-    box(mut s,p,OX,-400.0,761.0,2400.0,12.0)
-    for j in 0..22u64 {
-        let x=j.to_f64()*112.0-317.0
+    box(mut s,p,ROOF,-930.0,649.0,3070.0,130.0)
+    box(mut s,p,LIME,-930.0,635.0,3070.0,18.0)
+    paving(mut s,p.at(-222.0,0.0),0.0,719.0)
+    box(mut s,p,INK,-914.0,724.0,2968.0,12.0)
+    box(mut s,p,0xffcf7c,-914.0,753.0,2968.0,5.0)
+    box(mut s,p,OX,-914.0,761.0,2968.0,12.0)
+    for j in 0..27u64 {
+        let x=j.to_f64()*112.0-877.0
         q(mut s,p,LIGHT,x,773.0,x+56.0,773.0,x+39.0,796.0,x-23.0,796.0)
     }
 }
 fn establishing(mut s:[u32],p:Pen,t:f64) {
     let x=t*54.0
-    let v=p.local(800.0,450.0,-0.036+0.011*t,1.04+0.069*t).at(-800.0,-450.0)
-    seaside(mut s,v,t,432.0,-64.0-x*0.14)
+    let rail=p.local(800.0,450.0,-0.044+0.013*t,1.064).at(-800.0,-450.0)
+    let track=pass(t,0.0,2.5,-82.0,294.0,48.0,375.0)
+    let push=0.04*t+0.018*t*t
+    let v=plane(rail,track,-16.0*t,push,1.0)
+    let horizon=plane(rail,track,0.0,push,0.12)
+    seaside(mut s,horizon,t,432.0,-64.0)
+    box(mut s,horizon,over(0xffdfaf,0.086),-300.0,0.0,2200.0,990.0)
     bridge(mut s,v.at(0.0,568.0),t)
     // Near apartment blocks slide over the edge of the frame as the camera clears them.
-    let l=v.at(-245.0-x*2.0,1102.0).scale(0.86,1.24)
-    facade(mut s,l,27u64,true)
+    let near=plane(rail,track,7.0*t,push,2.37)
+    let l=near.at(-245.0,1102.0).scale(0.86,1.24)
+    block(mut s,near,-245.0,1102.0,0.86,1.24,27u64,true)
     q(mut s,l,over(0x28314d,0.47),-30.0,-911.0,408.0,-861.0,424.0,31.0,-12.0,0.0)
-    let r=v.at(1340.0+x*2.0,1311.0).scale(1.3,1.19)
-    facade(mut s,r,34u64,true)
-    let b=v.at(-x*3.0,776.0+47.0*t)
+    block(mut s,near,1430.0,1218.0,1.3,1.19,34u64,true)
+    let b=near.at(-136.0,776.0+27.0*t)
     box(mut s,b,0xa43e35,-500.0,0.0,3000.0,638.0)
     for j in 0..4u64 {
         roof(mut s,b.at(661.0*j.to_f64()-124.0,0.0),672.0,j+21u64)
     }
     bow(mut s,p,INK,5.0,-92.0,-180.0-x,474.0,360.0-x,1931.0,-197.0-x)
     bow(mut s,p,INK,2.0,-50.0,-191.0-x,574.0,366.0-x,1941.0,-201.0-x)
-    let g=ramp(t,0.1,2.55)
+    let g=pass(t,0.0,2.55,-0.04,1.0,0.389,0.57)
     gull(mut s,p.local(-240.0+2276.0*g-254.0*arc(g),256.0+331.0*g-92.0*arc(g),-0.12+0.26*beat(t*0.8),0.82+0.5*g+12.0*g*g*g*g*g*g),t*0.55,0.0)
 }

@@ -1,1 +1,1 @@
-Package { name: "tram", entry:"tram.main", ffi: Ffi {symbols:["image","sound"]} }
+Package { name: "tram", entry:"tram.main", ffi: Ffi {symbols:["image","motion","sound"]} }

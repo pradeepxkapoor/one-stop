@@ -46,7 +46,7 @@ fn rooftops(mut s:[u32],p:Pen,offset:f64,n:u64,k:f64,key:u64) {
     }
 }
 fn tiled_city(mut s:[u32],p:Pen,t:f64,move_x:f64) {
-    seaside(mut s,p,t,268.0,-move_x*0.017)
+    seaside(mut s,distance_layer(p,0.19),t,268.0,-move_x*0.017)
     rooftops(mut s,p.at(-89.0,518.0),move_x*0.07,38u64,0.35,42u64)
     box(mut s,p,over(0xffdfa2,0.17),-550.0,336.0,2800.0,860.0)
     rooftops(mut s,p.at(0.0,602.0),move_x*0.19,24u64,0.55,231u64)
@@ -82,37 +82,46 @@ fn stairs(mut s:[u32],p:Pen,d:f64) {
     box(mut s,p0,DARK,-2300.0,-351.0,4900.0,12.0)
 }
 fn steps(mut s:[u32],p:Pen,t:f64) {
-    let tilt=0.023*beat(t*2.35)
-    let k=1.18-0.26*ease(t,0.0,1.13)+0.32*ease(t,2.48,3.0)
-    let cam=p.local(800.0,443.0,tilt-0.046,k).at(-800.0,-449.0)
-    let d=t*1512.0
+    let d=t*1343.0+60.0*t*t
+    let x=pass(t,0.0,3.0,-199.0,218.0,297.0,267.0)+23.0*beat(0.841*t)
+    let preload=pulse(t,1.207,1.334,1.441)
+    let q0=arc(ramp(t,1.397,1.819))
+    let land=recoil(t,1.819,3.017,6.1)
+    let tilt=0.017*beat(t*1.614)-0.031-0.041*q0+0.018*land
+    let k=1.119-0.171*ease(t,-0.244,1.479)+0.181*ease(t,2.003,3.167)
+    let cam=p.local(800.0,446.0,tilt,k).at(-800.0,-438.0+61.0*q0-0.119*x)
     tiled_city(mut s,cam,t,d)
-    let base=cam.at(812.0,726.0)
+    let base=cam.at(812.0,741.0)
     stairs(mut s,base,d)
-    let j=cyc(d/144.0)
-    let h=arc(j)
-    let q0=pulse(t,1.02,1.42,1.91)
-    let x= -164.0+116.0*t+35.0*beat(t)
-    o(mut s,base.local(x,x*0.28,0.27,1.0),over(0x321f2f,0.58),-71.0,-12.0,279.0-62.0*q0,23.0)
-    let v=base.local(x,x*0.28-185.0-27.0*h-187.0*q0,0.27+0.08*beat(t*4.0)-0.59*q0,0.92)
-    ride(mut s,v,t,0.26+0.67*h,1.0,0.0)
+    // Both wheel centres see the next tread before the chassis drops.
+    // Match the cadence of the stair mesh. Let the body lag the impacts.
+    let roll=(d+x+2096.0)/144.0
+    let h=0.5+0.5*beat(roll-0.15)
+    let delayed=0.5+0.5*beat(roll-0.427)
+    let hop=129.0*q0-18.0*land-8.0*preload
+    let elevation=x*0.28-242.0-13.0*h*(1.0-q0)-hop
+    o(mut s,base.local(x,x*0.28,0.27,1.0),over(0x321f2f,0.49-0.27*q0),-58.0,-32.0,254.0-63.0*q0,19.0)
+    let v=base.local(x,elevation,0.263+0.024*beat(roll*0.51)-0.365*q0+0.116*land+0.046*preload,0.864)
+    ride(mut s,v,t,0.19+0.24*delayed+0.56*land+0.32*preload-0.21*q0,1.0,0.0,-0.313+0.076*t-0.065*q0,(d+x)/82.0)
     for i in 0..15u64 {
         let f=cyc(t*1.1+rnd(i+41u64))
         let l= -132.0-567.0*f-221.0*rnd(i+54u64)
         let g=1.0+rnd(i+26u64)
         fruit(mut s,v.local(l,108.0-432.0*arc(f)*g,7.0*f,g),i)
     }
-    dust(mut s,base.local(x-114.0,x*0.28-61.0,0.24,0.96),cyc(t*3.0),4u64)
-    spark(mut s,v.at(32.0,212.0),cyc(t*5.0),9u64,HONEY)
+    if q0<0.08 {
+        dust(mut s,base.local(x-191.0,x*0.28-83.0,0.24,0.86),cyc(t*3.0),4u64)
+        spark(mut s,v.at(135.0,236.0),cyc(roll*0.5),9u64,HONEY)
+    }
     // Passing cable supports divide the shot into three clear beats.
     post(mut s,p.at(2358.0-t*1957.0,1151.0).zoom(1.75))
     post(mut s,p.at(6636.0-t*2477.0,1080.0).zoom(1.66))
     rush(mut s,cam.rot(0.27),t,20u64)
 }
 fn ramp_shot(mut s:[u32],p:Pen,t:f64) {
-    let d=ease(t,0.97,1.58)
-    let a=p.local(800.0,450.0,0.038-0.14*d,1.13-0.075*d).at(-800.0,-450.0+238.0*d)
-    seaside(mut s,a,t,444.0,-113.0)
+    let d=ease(t,0.986,1.669)
+    let a=p.local(800.0,450.0,0.054-0.152*d-0.027*t,1.093-0.058*d).at(-745.0-96.0*t-417.0*ease(t,0.664,1.668),-452.0+328.0*d)
+    seaside(mut s,plane(distance_layer(a,0.24),-69.0*t,16.0*t,0.0,1.0),t,444.0,-113.0)
     bridge(mut s,a.local(786.0,592.0,0.073,0.367),1.6+t*0.8)
     // planks on a builder's trestle
     q(mut s,a,0x984d3f,-550.0,728.0,843.0,728.0,698.0,1421.0,-550.0,1452.0)
@@ -129,12 +138,18 @@ fn ramp_shot(mut s:[u32],p:Pen,t:f64) {
     ln(mut s,b,0xffcc76,0.0,0.0,713.0,0.0,6.0)
     ln(mut s,b,0xdb8348,3.0,13.0,713.0,13.0,5.0)
     for j in 0..15u64 {screw(mut s,b,16.0+46.0*j.to_f64(),21.0,4.6)}
-    // cart follows the plank before an abrupt switch to time dilation
-    let u= -550.0+1490.0*t-835.0*(t-1.02).max(0.0)
-    let height=(u-339.0).max(0.0)*0.26+116.0*d
-    let v=a.local(u,564.0-height-8.0*beat(t*5.0),-0.26*ease(u,269.0,481.0)-0.29*d,0.66)
-    if t<1.03 {dust(mut s,v.at(-72.0,216.0),cyc(t*3.0),81u64)}
-    ride(mut s,v,t,0.44,1.0-d,0.0)
+    // Progressively transfer the tracking speed to the camera as the
+    // cart clears the lip. The airborne tangent continues up the plank.
+    let u= -172.0+896.0*t+600.0*cruise(t,-0.07,1.09)-826.0*cruise(t,0.88,1.342)
+    let up=cruise(u,252.0,419.0)*0.266
+    let air=(t-1.036).max(0.0)
+    let height=up+144.0*air-297.0*air*air
+    let v=a.local(u,560.0-height-3.0*beat(t*4.6),-0.26*ease(u,196.0,482.0)-0.389*d,0.631+0.064*d)
+    if t<1.18 {
+        o(mut s,a.at(u,705.0-up).rot(-0.254*ease(u,286.0,462.0)),over(INK,0.43*(1.0-ease(t,0.946,1.18))),-39.0,0.0,177.0,8.0)
+        dust(mut s,v.at(-147.0,238.0),cyc(t*3.0),81u64)
+    }
+    ride(mut s,v,t,0.28+0.22*d,1.0-d,0.0,-0.121-0.094*d,u/61.0)
     if d>0.0 {
         for j in 0..21u64 {
             let fx=418.0*(rnd(j+17u64)-0.5)

@@ -1,6 +1,7 @@
 namespace tram
 pub fn main() -> u8 {
-    let m = [0u32; 720]
-    let a=[0.0f32;128]
-    if sound(mut a,48000,0,2)==64 && image(mut m,16,9,1)==144 {0} else {1}
+    let m = [0u32; 864]
+    // Keep both smoke-test buffers within one Windows stack page.
+    let a=[0.0f32;16]
+    if sound(mut a,48000,0,2)==8 && image(mut m,16,9,1)==144 && motion(mut m,16,9,1)==144 {0} else {1}
 }

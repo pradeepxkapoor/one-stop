@@ -1,0 +1,149 @@
+namespace tram
+
+// A camera tipping up from the water. World X is right, Y is down,
+// Z is towards the camera. The rail bed sits at world Y = 0.
+@derive(Copy)
+struct Dive {
+    sn:f64, cs:f64, height:f64, range:f64, pan:f64, focal:f64
+}
+fn Dive.at(c:Dive,x:f64,y:f64,z:f64)->Vec {
+    let d=c.range-z
+    let h=c.height+y
+    xyz(x-c.pan,h*c.cs-d*c.sn,c.focal-(h*c.sn+d*c.cs))
+}
+fn Dive.tangent(c:Dive,theta:f64)->Vec {
+    let (s,a)=theta.sin_cos()
+    xyz(a,c.sn*s,c.cs*s)
+}
+fn Dive.across(c:Dive,theta:f64)->Vec {
+    let (s,a)=theta.sin_cos()
+    xyz(-s,c.sn*a,c.cs*a)
+}
+fn Dive.vertical(c:Dive)->Vec {xyz(0.0,c.cs,-c.sn)}
+// Project a moving frame around the curve. The same rails carry the
+// tram in plan view and in profile, without changing drawings mid-shot.
+fn Dive.arc_point(c:Dive,theta:f64,depth:f64,y:f64)->Vec {
+    let (s,a)=theta.sin_cos()
+    let radius=2250.0-depth
+    c.at(radius*s,y,2250.0-radius*a)
+}
+fn Dive.deck(c:Dive,p:Pen,theta:f64,y:f64)->Pen {
+    sheet(p,c.arc_point(theta,0.0,y),c.tangent(theta),c.across(theta),c.focal)
+}
+fn Dive.elevation(c:Dive,p:Pen,theta:f64,depth:f64)->Pen {
+    sheet(p,c.arc_point(theta,depth,0.0),c.tangent(theta),c.vertical(),c.focal)
+}
+fn rail_car(mut s:[u32],p:Pen,c:Dive,theta:f64,t:f64) {
+    let shad=c.deck(p,theta,0.0)
+    box(mut s,shad,over(0x35273e,0.49),-217.0,-23.0,425.0,107.0)
+    let side=c.elevation(p,theta,47.0)
+    // The carriage end is perpendicular to the track tangent.
+    let (sn,cs)=theta.sin_cos()
+    let edge=if c.pan*cs+(c.range-2250.0)*sn<0.0 {-202.0} else {202.0}
+    let corner=c.at(2250.0*sn+edge*cs,0.0,2250.0*(1.0-cs)+edge*sn)
+    let end=sheet(p,corner,c.across(theta),c.vertical(),c.focal)
+    rect(mut s,end,0x51323b,-49.0,-109.0,98.0,94.0,2.0)
+    box(mut s,end,0xc38257,-48.0,-107.0,95.0,55.0)
+    for j in 0..2u64 {
+        let x= -42.0+45.0*j.to_f64()
+        rect(mut s,end,0x2d565d,x,-99.0,37.0,44.0,2.0)
+        ln(mut s,end,0x82a796,x+4.0,-71.0,x+31.0,-91.0,4.0)
+        ring(mut s,end,0xe79644,x+16.0,-35.0,9.0,1.7)
+        dot(mut s,end,LIGHT,x+15.0,-36.0,4.0)
+    }
+    streetcar(mut s,side.at(-202.0,0.0).zoom(0.2525),t*2.76,0.0)
+    tram_top(mut s,c.deck(p,theta,-116.0).at(0.0,4.0).zoom(0.527))
+}
+fn viaduct(mut s:[u32],p:Pen,c:Dive,t:f64) {
+    // Far shadow, sandstone parapet, bridge deck and near rail, in order.
+    // Break each arc up into short tangent planes with shared pitch.
+    let sea_level=sheet(p,c.at(-116.0,394.0,179.0),c.tangent(0.0),c.across(0.0),c.focal)
+    for i in 0..21u64 {
+        let a=(i.to_f64()-10.0)*0.054
+        let (sl,cl)=(a-0.027).sin_cos()
+        let (sr,cr)=(a+0.027).sin_cos()
+        q(mut s,sea_level,over(0x144963,0.42),sl*2361.0,2250.0-2361.0*cl,sr*2361.0,2250.0-2361.0*cr,sr*2143.0,2250.0-2143.0*cr,sl*2143.0,2250.0-2143.0*cl)
+        if i%3u64==0u64 {
+            let block=c.deck(p,a,394.0)
+            q(mut s,block,over(0x144963,0.33),-58.0,79.0,53.0,79.0,-59.0,231.0,-184.0,231.0)
+            o(mut s,block,over(0x80d6c2,0.93),-4.0,90.0,71.0,17.0)
+            ln(mut s,block,MILK,-47.0,107.0,39.0,107.0,3.0)
+        }
+    }
+    for i in 0..21u64 {
+        let a=(i.to_f64()-10.0)*0.054
+        let face=c.elevation(p,a,91.0)
+        box(mut s,face,0xac5238,-64.0,0.0,129.0,94.0)
+        box(mut s,face,0xe89758,-64.0,4.0,129.0,16.0)
+        box(mut s,face,0x79403c,-64.0,22.0,129.0,10.0)
+        box(mut s,face,0xb76647,-64.0,42.0,129.0,45.0)
+        if i%3u64==0u64 {
+            box(mut s,face,0xa3583c,-56.0,69.0,105.0,336.0)
+            box(mut s,face,0x6a3541,-54.0,69.0,34.0,336.0)
+            tri(mut s,face,0x86433a,-20.0,151.0,52.0,179.0,-20.0,337.0)
+            rect(mut s,face,0xf7b972,-61.0,146.0,119.0,23.0,2.2)
+            rect(mut s,face,0xde8149,-56.0,385.0,115.0,16.0,3.0)
+            for j in 0..8u64 {
+                let l=PI*j.to_f64()/8.0
+                let r=PI*(j.to_f64()+1.03)/8.0
+                let x=181.0+133.0*l.cos()
+                let y=209.0-133.0*l.sin()
+                let u=181.0+133.0*r.cos()
+                let v=209.0-133.0*r.sin()
+                q(mut s,face,0xbc6945,x,59.0,u,59.0,u,v,x,y)
+                q(mut s,face,0x69343a,x,y,u,v,u+7.0,v+29.0,x+7.0,y+29.0)
+                ln(mut s,face,0xffbf70,x,y,u,v,6.0)
+            }
+        }
+    }
+    for i in 0..21u64 {
+        let a=(i.to_f64()-10.0)*0.054
+        let bed=c.deck(p,a,0.0)
+        box(mut s,bed,0xf7bd73,-66.0,-96.0,133.0,193.0)
+        box(mut s,bed,0xb47757,-66.0,-74.0,133.0,145.0)
+        for k in 0..4u64 {
+            rect(mut s,bed,0x915444,k.to_f64()*30.4-56.0,-49.0,15.0,98.0,1.7)
+        }
+        for k in 0..2u64 {
+            let y= -32.0+k.to_f64()*64.0
+            ln(mut s,bed,BLUE,-65.0,y,69.0,y,6.0)
+            ln(mut s,bed,STEEL,-65.0,y-1.0,69.0,y-1.0,1.7)
+        }
+        ln(mut s,bed,0xffedb9,-67.0,88.0,67.0,88.0,6.0)
+    }
+    rail_car(mut s,p,c,-0.186+0.267*t,t)
+    for i in 0..21u64 {
+        let a=(i.to_f64()-10.0)*0.054
+        let face=c.elevation(p,a,85.0)
+        ln(mut s,face,BLUE,-61.0,-24.0,62.0,-24.0,4.0)
+        for k in 0..4u64 {
+            let x= -55.0+29.2*k.to_f64()
+            ln(mut s,face,BLUE,x,-24.0,x,0.0,2.6)
+        }
+    }
+}
+fn bay_tilt(mut s:[u32],p:Pen,t:f64) {
+    let tip=ease(t,0.847,1.956)
+    let pitch=(1.132-0.183*ease(t,-0.129,0.694))*(1.0-tip)
+    let (sn,cs)=pitch.sin_cos()
+    let path=Dive{sn,cs,height:1044.0+161.0*arc(t/2.0)-121.0*t,range:439.0+179.0*t-59.0*t*t,pan:31.0*t-52.0,focal:1396.0}
+    let bank= -0.41*(1.0-ease(t,-0.25,1.951))
+    let water=p.local(800.0,450.0,bank,1.0+0.16*(1.0-tip)).at(-800.0,-450.0)
+    let d=path.focal*sn/cs
+    let g=d/1044.0
+    let drop=d/(1.0+g*g*g*g).sqrt().sqrt()
+    let h=457.0-drop
+    shore(mut s,distance_layer(water,0.31),t-2.0,h,-114.0-41.0*(t-2.0),drop)
+    if tip>0.746 {return}
+    let plot=p.local(800.0,450.0,bank,1.0)
+    for i in 0..9u64 {
+        let x= -1128.0+283.0*i.to_f64()
+        let z= -813.0+1389.0*rnd(i+2u64)
+        let v=path.at(x,404.0,z)
+        let k=path.focal/(path.focal-v.z)
+        let a=plot.local(k*v.x,k*v.y,4.0*rnd(i+31u64),k*(0.32+0.32*rnd(i+22u64)))
+        boat(mut s,a,t,if i%2u64==0u64 {LIGHT} else {RED})
+    }
+    viaduct(mut s,plot,path,t)
+    wash_overlay(mut s,p,0x92d4cd,0.104*(1.0-ease(tip,0.15,0.73)))
+}

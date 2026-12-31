@@ -107,21 +107,34 @@ fn leg(mut s:[u32],p:Pen,hip:Pt,toe:Toe,near:bool) {
     joint(mut s,p,hip.x,hip.y,25.0,c)
     shoe(mut s,p.local(toe.x,toe.y,toe.r,toe.k),near)
 }
+// Ease into extension and fold toward a neutral elbow when the hand
+// crosses its shoulder. A two-link solve is singular at either pole.
+fn elbow_joint(a:Pt,d:Pt,side:f64)->Pt {
+    let span0=dist(a,d)
+    let k=ease(span0,18.0,83.0)
+    let straight=ease(span0,186.0,221.0)
+    let m=middle(a,d,99.0,119.0,side)
+    let fallback=pt(a.x+side*74.0,a.y+56.0)
+    let x=lerp(fallback.x,m.x,k)
+    let y=lerp(fallback.y,m.y,k)
+    pt(lerp(x,lerp(a.x,d.x,0.454),straight),lerp(y,lerp(a.y,d.y,0.454),straight))
+}
 fn arm(mut s:[u32],p:Pen,t:f64,a:Pt,b:Toe,near:bool,open:f64,side:f64) {
     let d=pt(b.x,b.y)
-    let j=middle(a,d,99.0,119.0,side)
+    let j=elbow_joint(a,d,side)
     pose_arm(mut s,p,t,a,j,b,near,open)
 }
 fn pose_arm(mut s:[u32],p:Pen,t:f64,a:Pt,j:Pt,b:Toe,near:bool,open:f64) {
     let d=pt(b.x,b.y)
     let co=if near {RED} else {RUST}
+    let z=if near {1.068} else {0.923}
     // Auxiliary cable hangs between shoulder and wrist, with a whip lag.
-    let slack=52.0+23.0*beat(t*2.4)
+    let slack=46.0+19.0*beat(t*2.4+0.137)+0.13*(j.y-a.y)
     bow(mut s,p,INK,2.4,a.x-12.0,a.y,j.x-slack,j.y+slack,d.x-3.0,d.y)
     piston(mut s,p,a,j,12.0,co)
-    casing(mut s,p,j,d,28.0,if near {TOMATO} else {RUST})
+    casing(mut s,p,j,d,28.0*z,if near {TOMATO} else {RUST})
     joint(mut s,p,j.x,j.y,18.0,co)
     joint(mut s,p,a.x,a.y,31.0,co)
     joint(mut s,p,b.x,b.y,13.3,WINE)
-    hand(mut s,p.local(b.x,b.y,b.r,b.k),open)
+    hand(mut s,p.local(b.x,b.y,b.r,b.k*z),open)
 }

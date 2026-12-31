@@ -122,30 +122,47 @@ fn scooter(mut s:[u32],p:Pen,t:f64,terror:f64) {
     alerts(mut s,head_pose.at(100.0,-58.0).rot(-0.6),terror)
 }
 fn bakery(mut s:[u32],p:Pen,t:f64) {
-    let v=pulse(t,0.26,0.49,1.09)
-    let u=arc(ramp(t,1.09,2.02))
-    let cam=p.local(800.0,447.0+11.0*beat(t*4.0),-0.047*v+0.061*u,1.12-0.1*u).at(-804.0,-448.0)
-    street(mut s,cam,t,2011.0+1041.0*t)
-    let x=554.0+116.0*t+35.0*beat(t)
-    let f=t*2.0
+    let duck=pulse(t,0.147,0.526,1.191)
+    let spring=pulse(t,0.786,1.096,1.279)
+    let u=ramp(t,1.12,1.934)
+    let lift=arc(u)
+    let gather=ease(t,1.035,1.514)-ease(t,1.532,1.939)
+    let squash=recoil(t,1.934,2.81,7.1)
+    let cam=p.local(800.0,442.0+5.0*beat(t*4.0)-7.0*squash,-0.046*duck+0.07*lift-0.023*spring,1.126-0.116*lift+0.017*duck-0.045*t).at(-803.0,-451.0)
+    let f=t*2.0+0.132*ease(u,0.31,1.0)
+    let x=554.0+103.0*t+25.0*beat(t*0.78)+101.0*ease(t,1.048,1.624)-21.0*ease(t,1.791,2.37)
+    let progress=(f*521.4+554.0-x)/0.904
+    street(mut s,cam,t,2011.0+progress)
     let a=cam.local(x,775.0,0.0,0.79)
     let e=run_pose(f,true)
-    let r=Act{fore:toe_blend(e.fore,foot(205.0,51.0,-0.96),u),rear:toe_blend(e.rear,foot(-181.0,83.0,1.4),u),hand:toe_blend(e.hand,foot(-186.0,-251.0,2.83),v+u),other:toe_blend(e.other,foot(252.0,-175.0,-2.1),u),spread:v+u,pose:u,torso:0.32+0.81*v-0.38*u,..e}
-    o(mut s,a,over(DARK,0.37),-23.0,2.0,191.0-70.0*u,17.0)
-    if u<0.28 {scuff(mut s,a,f)}
+    let low=49.0*duck+53.0*spring+57.0*squash
+    let h=lerp(height_run(f),264.0,gather)+289.0*lift-low
+    let front=Toe{y:e.fore.y-low,..e.fore}
+    let back=Toe{y:e.rear.y-low,..e.rear}
+    let sweep=pulse(t,0.881,1.245,1.993)
+    let wave=pulse(t,0.218,0.51,1.052)
+    let arm=reach(e.hand,foot(-218.0,-212.0,2.41),wave,-36.0,-42.0)
+    let r=Act{fore:reach(front,foot(190.0,69.0,-0.657),gather,33.0,-44.0),
+        rear:reach(back,foot(-169.0,87.0,1.29),gather,-24.0,-47.0),
+        hand:reach(arm,foot(-138.0,-311.0,2.91),sweep,-35.0,-27.0),
+        other:reach(e.other,foot(236.0,-168.0,-1.88),gather,29.0,-51.0),
+        spread:0.18+0.76*(wave+sweep),pose:gather,torso:0.275+0.61*duck+0.22*spring-0.51*lift+0.19*squash+0.09*beat(1.5*t),..e}
+    footprint(mut s,a,h,r)
+    if lift<0.25 {scuff(mut s,a,f)}
+    let bark=pulse(t,1.082,1.173,1.302)+pulse(t,1.343,1.409,1.541)
     let dog=cam.at(2391.0-1041.0*t,790.0).zoom(1.23)
-    terrier(mut s,dog,t,ease(t,1.45,1.78))
-    bot(mut s,a.at(0.0,-height_run(f)-289.0*u+87.0*v),t,r)
+    terrier(mut s,dog,t,0.42*bark+ease(t,1.405,1.749)-0.186*recoil(t,1.751,3.1,6.0))
+    bot(mut s,a.at(0.0,-h),t,r)
     // Passing nearly in contact with the lens.
-    let bike=cam.at(2020.0-2081.0*t+145.0*v,854.0).scale(-1.17,1.17)
+    let bike=cam.at(2020.0-2081.0*t+145.0*duck,854.0).scale(-1.17,1.17)
     dust(mut s,bike.at(-100.0,0.0),cyc(t*2.0),6u64)
     scooter(mut s,bike,t,pulse(t,0.08,0.51,0.92))
     let loose=(t-0.45).max(0.0)
     if t>0.45 {
-        let g=ease(t,1.58,1.76)
+        let g=ease(t,1.539,1.756)
         let bx=lerp(1398.0-527.0*loose,2391.0-1041.0*t+59.0,g)
-        let by=lerp(463.0-678.0*loose+661.0*loose*loose,680.0+4.0*beat(t*3.0),g)
-        let angle=lerp(0.61+7.0*loose,7.93+0.05*beat(t*4.0),g)
+        let by=lerp(463.0-678.0*loose+661.0*loose*loose,680.0+4.0*beat(t*3.0)+13.0*recoil(t,1.751,3.1,6.0),g)
+        let angle=lerp(0.61+7.0*loose,7.93+0.126*recoil(t,1.751,3.1,5.5)+0.05*beat(t*4.0),g)
         baguette(mut s,cam.local(bx,by,angle,1.21))
         if t>1.68 {dot(mut s,cam,INK,bx+69.0,by-18.0,10.0)}
         spark(mut s,cam.local(bx+65.0,by,0.0,0.62),(t-1.7)*4.0,12u64,LIGHT)

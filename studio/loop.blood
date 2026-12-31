@@ -43,45 +43,86 @@ fn hook_arm(mut s:[u32],p:Pen,t:f64,root:Pt,elbow:Pt,wrist:Toe,open:f64,loose:f6
     joint(mut s,p,d.x,d.y,13.0,WINE)
     hand(mut s,p.local(d.x,d.y,wrist.r,wrist.k),open)
 }
-fn head_hold(mut s:[u32],p:Pen,t:f64,hold:f64,neck:f64,yaw:f64) {
-    let h=foot(80.0+11.0*yaw,-305.0-44.0*neck,1.69+0.04*beat(t))
-    let j=toe_blend(foot(125.0,37.0,-0.05),foot(251.0,-223.0,-2.38),ease(hold,0.0,0.58))
-    let w=toe_blend(j,foot(h.x,h.y,h.r-TAU),ease(hold,0.47,1.0))
-    let elbow=pt(164.0+49.0*arc(hold)+18.0*hold,-58.0-88.0*ease(hold,0.0,0.56)-76.0*ease(hold,0.54,1.0))
-    pose_arm(mut s,p,t,pt(80.0,-135.0),elbow,w,true,0.34+0.66*arc(hold))
+// Pin the palm to a point on the top edge of the same rotating case the
+// viewer sees. The wrist inherits the spring travel, chin roll and yaw.
+fn grip_case(t:f64,r:Act,side:f64)->Toe {
+    let v=lens(0.995*r.yaw,pitch_of(t,r.eye),860.0)
+    let tip=v.axis(side*64.0,-65.0,43.0*(r.yaw*side*3.1).max(-1.0).min(1.0))
+    let k=v.f/(v.f-tip.z)
+    let tilt=r.chin+r.rock
+    let (sn,cs)=tilt.sin_cos()
+    let shaft=44.0*r.neck+61.0
+    let in_x=tip.x*k+side*24.0
+    let in_y=tip.y*k+1.6
+    let x=12.0*r.turn+shaft*r.rock.sin()+in_x*cs-in_y*sn
+    let y= -172.0-shaft*r.rock.cos()+in_y*cs+in_x*sn
+    foot(x,y,side*1.642+tilt)
+}
+fn head_hold(mut s:[u32],p:Pen,t:f64,u:f64,r:Act) {
+    let h=grip_case(t,r,1.0)
+    let loose=foot(121.0+19.0*beat(t*0.592+0.16)+44.0*recoil(t,3.125,1.56,2.91),51.0+6.0*beat(t*0.762),-0.127+0.113*beat(t*0.563))
+    let w=reach(loose,foot(h.x,h.y,h.r-TAU),u,207.0,18.0)
+    let a=pt(78.0,-135.0)
+    // The arm straightens at the apex, letting the elbow change sides.
+    let up=ease(u,0.737,1.0)
+    let hinge=elbow_joint(a,pt(w.x,w.y),if u<0.5 {1.0} else {-1.0})
+    let j=pt(lerp(hinge.x,170.0+0.4*(w.x-85.0),up),lerp(hinge.y,(w.y-100.0)*0.5,up))
+    pose_arm(mut s,p,t,a,j,w,true,0.38+0.61*arc(u))
 }
 fn rest(mut s:[u32],p:Pen,t:f64) {
-    let hang=ease(t,0.11,0.98)
-    let relax=ease(t,0.86,1.64)
-    let bounce=beat((t-0.95)*1.47)*damp(t-0.95,2.1)
-    let nap=ease(t,1.27,2.46)
-    let wake=ease(t,3.0,3.17)
+    let hang=ease(t,-0.221,0.948)
+    let relax=ease(t,0.817,1.662)
+    let bounce=recoil(t,0.948,1.53,2.47)
+    let nap=ease(t,1.208,2.559)
+    let wake=ease(t,3.011,3.176)
     let doze=nap-wake
-    let jerk=beat((t-3.0)*1.46)*damp(t-3.0,2.62)
-    let act=ease(t,3.41,4.17)
-    let stop=1.0-ease(t,2.76,3.48)
-    let sway=0.086*beat(t*0.62)+0.21*jerk
-    let c=p.local(809.0+63.0*wake,461.0+14.0*jerk,0.21*sway,1.04+0.16*nap+0.17*wake).at(-810.0,-454.0+42.0*wake)
-    let drive=650.0*t.min(2.83)+210.0*ease(t,2.62,3.58)
+    let jerk=recoil(t,3.017,1.411,2.84)
+    let mast=recoil(t,3.104,2.18,3.22)
+    let hold=ease(t,3.473,4.092)
+    let shift=ease(t,3.864,4.613)
+    let lift=cruise(t,4.298,4.502)
+    let pop=ease(t,4.413,4.566)
+    let sway=0.086*beat(t*0.61)+0.192*jerk
+    let roll=0.015*beat(t*0.518)+0.042*jerk-0.036*shift
+    let drift=0.011*t+0.092*ease(t,0.721,2.718)+0.077*ease(t,2.924,3.478)-0.056*ease(t,3.336,3.727)
+    let c=plane(p.local(800.0,450.0,roll,1.047).at(-800.0,-450.0),25.0*hang-32.0*nap-19.0*wake+116.0*ease(t,3.27,3.878)+84.0*pulse(t,3.262,3.749,4.159)+58.0*shift,-8.0-32.0*wake+21.0*nap-19.0*jerk,drift,1.0)
+    let drive=5249.0+650.0*(t-cruise(t,2.619,3.512))
     saloon(mut s,c,t,drive,true)
-    let turn=0.074+0.048*beat(t*0.45)+0.22*jerk
+    let turn=0.034+0.045*beat(t*0.468)-0.11*bounce-0.233*jerk-0.13*shift+0.104*pop
     let strap=c.at(676.0,29.0).rot(turn)
     sling(mut s,strap,false)
-    let x=972.0-56.0*hang+123.0*jerk+18.0*beat(t*0.49)
-    let y=769.0+51.0*doze+18.0*bounce+3.0*beat(t*3.0)*stop
     let k=1.65
+    let lean=0.018-0.078*hang+0.046*relax+0.067*doze+0.129*jerk+0.135*shift-0.081*pop
+    let (sn,cs)=lean.sin_cos()
+    // The strap supports the elbow. Use the upper arm as the second
+    // pendulum, so the chassis can sag independently without a sliding grip.
+    let ex=676.0-369.0*turn.sin()
+    let ey=29.0+369.0*turn.cos()
+    let pend=0.733-0.307*doze+0.474*jerk+0.155*shift+0.71*sway
+    let length=k*(107.0+12.0*bounce+9.0*doze-6.0*jerk+19.0*shift)
+    let rx=ex+length*pend.sin()
+    let ry=ey+length*pend.cos()
+    let dx= -80.0*cs+135.0*sn
+    let dy= -80.0*sn-135.0*cs
+    let x=lerp(954.0+18.0*beat(t*0.64),rx-dx*k,hang)+964.0*lift
+    let y=lerp(768.0+6.0*beat(t*2.41),ry-dy*k,hang)+4.0*beat(t*0.72)-24.0*shift
     let b=c.at(x,y).zoom(k)
-    let neck=1.0-0.27*doze+0.47*jerk+0.18*bounce
-    let face=0.27-0.76*hang+0.82*relax+0.41*wake-0.28*act
-    let r=Act{bare:true,punched:true,turn:0.09,eye:-0.31*doze,blink:0.12*relax+0.85*doze-0.12*wake+pulse(t,1.09,1.16,1.29),voice:-0.83+1.82*wake-0.74*act,chin:-0.22*hang+0.24*relax+0.24*doze-0.39*jerk,wind:0.39*hang+0.88*jerk,yaw:face,neck}
+    let body=b.rot(lean)
+    let neck=1.0-0.277*doze+0.416*mast+0.194*bounce+0.051*beat(0.534*t)-0.09*hold
+    let face=0.259-0.795*ease(t,-0.022,0.792)+0.844*relax-0.272*doze+0.43*wake-0.27*hold+0.351*shift
+    let blink=pulse(t,1.063,1.163,1.278)+0.14*relax+0.865*doze-0.14*wake+0.53*pulse(t,3.262,3.312,3.411)
+    let r=Act{bare:true,punched:true,turn:0.09,torso:lean,eye:-0.31*doze,blink,
+        voice:-0.83+1.82*wake-0.74*hold,chin:-0.145*hang+0.208*relax+0.181*doze-0.34*mast-0.146*shift,
+        rock:-0.034*beat(0.623*t)-0.093*jerk,wind:0.39*hang+0.88*mast+0.714*pop,yaw:face,neck}
     bot(mut s,b,t,r)
-    let e=pt((676.0-x-369.0*turn.sin())/k,(29.0-y+369.0*turn.cos())/k)
-    let joint_a=pt(lerp(-141.0,e.x,hang),lerp(-54.0,e.y,hang)-51.0*arc(hang))
-    let theta=0.08+0.76*hang+0.74*relax+0.09*beat(t)+0.3*jerk
-    let dir=1.71+theta-2.07*(1.0-hang)+0.25*arc(hang)
-    let wrist=foot(joint_a.x-117.0*dir.sin(),joint_a.y+117.0*dir.cos(),dir+0.44*relax)
-    hook_arm(mut s,b,t,pt(-80.0,-135.0),joint_a,wrist,0.39+0.56*arc(hang)+0.53*wake,0.0)
+    let joint_a=pt(lerp(-147.0,(ex-x)/k,hang)-47.0*arc(hang),lerp(-81.0,(ey-y)/k,hang)-43.0*arc(hang))
+    let dir=0.415+2.431*hang+0.417*relax+0.087*beat(t*0.68)+0.268*jerk+0.17*bounce-0.276*pop
+    let wrist=foot(joint_a.x-117.0*dir.sin(),joint_a.y+117.0*dir.cos(),dir+0.32*relax)
+    let loose=pt((rx-x)/k,(ry-y)/k)
+    let detach=ease(t,4.413,4.459)
+    if detach>0.0 {socket(mut s,body,t,detach)}
+    hook_arm(mut s,b,t,pt(lerp(dx,loose.x,detach),lerp(dy,loose.y,detach)),joint_a,wrist,0.39+0.56*arc(hang)+0.53*wake,detach)
     sling(mut s,strap,true)
-    head_hold(mut s,b,t,act,neck,face)
-    alerts(mut s,b.local(123.0,-294.0,-0.48,1.12),pulse(t,3.01,3.16,3.48))
+    head_hold(mut s,body,t,hold,r)
+    alerts(mut s,body.local(123.0,-294.0,-0.48,1.12),pulse(t,3.01,3.16,3.48))
 }

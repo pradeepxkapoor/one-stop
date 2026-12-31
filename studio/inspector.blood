@@ -120,11 +120,22 @@ fn inside(mut s:[u32],p:Pen,t:f64,travel:f64) {
     saloon(mut s,p,t,travel,false)
 }
 fn saloon(mut s:[u32],p:Pen,t:f64,travel:f64,long_loop:bool) {
-    seaside(mut s,p,t,431.0,-48.0-t*5.0)
-    // Bridges and buildings through the glazed apertures.
-    let x=wrap(travel,1309.0)
-    let a=p.at(1580.0-x,712.0).scale(0.49,0.74)
-    facade(mut s,a,4u64,false)
+    let bay=distance_layer(p,0.21)
+    seaside(mut s,bay,t,431.0,-63.0-travel*0.031)
+    // Unbroken tracks before and behind the glazing. Recycle objects only
+    // once their rear walls clear the camera, including during braking.
+    let middle=distance_layer(p,0.58)
+    let d=0.72*travel+932.0
+    for j in 0..4u64 {
+        let x=(j.to_f64()-1.0)*1260.0-wrap(d,1260.0)
+        let key=wrap((d/1260.0).floor()+j.to_f64(),32.0).to_u32_sat().to_u64()
+        block(mut s,middle,x,694.0,0.56,0.68+0.15*rnd(123u64+key),key+7u64,false)
+    }
+    let near=distance_layer(p,0.84)
+    for j in 0..4u64 {
+        let x=(j.to_f64()-1.0)*1250.0-wrap(travel*1.43+398.0,1250.0)
+        post(mut s,near.at(x,734.0).zoom(0.68))
+    }
     box(mut s,p,over(0x91c4a2,0.24),-290.0,10.0,2290.0,667.0)
     box(mut s,p,0x115156,-310.0,-311.0,2260.0,488.0)
     box(mut s,p,0x266e6a,-310.0,58.0,2260.0,81.0)
@@ -133,14 +144,22 @@ fn saloon(mut s:[u32],p:Pen,t:f64,travel:f64,long_loop:bool) {
     box(mut s,p,0x115156,-310.0,596.0,2260.0,691.0)
     for i in 0..5u64 {
         let b=p.at(i.to_f64()*594.0-391.0,0.0)
+        let jamb=(800.0-(i.to_f64()*594.0-348.0))*0.058
+        q(mut s,b,0x482e33,14.0,151.0,74.0,151.0,74.0+jamb,190.0,14.0+jamb,190.0)
+        q(mut s,b,0x653436,7.0+jamb,173.0,80.0+jamb,173.0,80.0+jamb,575.0,7.0+jamb,575.0)
+        q(mut s,b,0x845040,4.0,591.0,84.0,591.0,80.0+jamb,571.0,6.0+jamb,571.0)
         box(mut s,b,0x442d30,0.0,124.0,89.0,576.0)
         box(mut s,b,0xb65b38,4.0,163.0,81.0,480.0)
         box(mut s,b,0xe59450,64.0,163.0,11.0,478.0)
         box(mut s,b,0x69302b,9.0,164.0,16.0,459.0)
         rect(mut s,b,DARK,18.0,346.0,42.0,43.0,3.0)
         screw(mut s,b,39.0,368.0,9.0)
-        q(mut s,b,over(MILK,0.32),143.0,167.0,259.0,167.0,97.0,590.0,92.0,589.0)
+        let glint=26.0+24.0*beat(travel/1650.0+i.to_f64()*0.128)
+        q(mut s,b,over(MILK,0.21),143.0+glint,167.0,259.0+glint,167.0,121.0+glint,590.0,110.0+glint,589.0)
+        brush(mut s,b,over(LIGHT,0.39),266.0+glint,168.0,127.0+glint,586.0,3.6,1.1)
     }
+    box(mut s,p,0x693137,-355.0,577.0,2400.0,26.0)
+    box(mut s,p,0xffbf70,-355.0,582.0,2400.0,16.0)
     rect(mut s,p,0xd67c43,-340.0,594.0,2400.0,48.0,4.0)
     ln(mut s,p,0xffcf76,-331.0,599.0,2083.0,599.0,8.0)
     for i in 0..14u64 {
