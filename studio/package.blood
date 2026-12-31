@@ -1,0 +1,1 @@
+Package { name: "tram", entry:"tram.main", ffi: Ffi {symbols:["image","sound"]} }

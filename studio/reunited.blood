@@ -1,0 +1,74 @@
+namespace tram
+
+fn wrench(mut s:[u32],p:Pen,t:f64,spin:f64) {
+    let a=p.scale(1.0,0.74)
+    for j in 0..6u64 {
+        let u=j.to_f64()
+        let x=cyc(1.51*t+0.18*u)
+        let y=31.0*u-72.0+6.0*beat(x)
+        let c=if j%2u64==1u64 {INK} else {MILK}
+        let e=a.scale(if j%2u64==1u64 {-1.0} else {1.0},1.0)
+        let r=spin*arc(x)
+        brush(mut s,e,c,-136.0,y,-86.0+145.0*r,y-5.0,3.4*r,0.3)
+        bow(mut s,e,c,3.2*r,-61.0,y+5.0,-204.0,y,-118.0,y-26.0)
+    }
+}
+// The neck is threaded. The back of the case comes round twice and the
+// mast continues vibrating after the ratchet has returned to its stop.
+fn fasten(mut s:[u32],p:Pen,t:f64) {
+    let k=ease(t,1.388,2.206)
+    let w=2.0*k
+    let r=1.0-0.61*ease(t,2.11,2.35)
+    let a=beat(w+0.043)
+    let b=(TAU*(w+0.043)).cos()
+    let z=beat((t-2.19)*4.45)*damp(t-2.19,6.5)
+    let face=p.rot(0.11*z+0.046*beat(w))
+    shell(mut s,face,t,a*r,-0.21*(1.0-k),0.97*arc(k),0.26-1.16*k,1.32*arc(k)+1.61*z,b<0.0)
+    if k>0.0 && k<1.0 {
+        wrench(mut s,p,t,arc(k))
+    }
+    spark(mut s,p.at(101.0,43.0).zoom(0.6),(t-2.18)/0.24,13u64,HONEY)
+}
+fn assemble(mut s:[u32],p:Pen,t:f64) {
+    let h=ease(t,-0.018,0.53)
+    let send=ease(t,0.55,0.88)
+    let pull=ease(t,0.92,1.38)
+    let toss=ramp(t,0.738,1.388)
+    let close=ease(t,1.07,1.85)
+    let j=pulse(t,0.42,0.554,0.76)
+    let v=beat((t-1.386)*3.5)*damp(t-1.386,3.86)
+    let tr=beat(t*4.0)*2.0
+    let a=p.local(800.0,450.0,0.014+0.016*j-0.029*close,1.04+0.48*close).at(-809.0,-442.0-tr+52.0*close)
+    inside(mut s,a,t,722.0*t+800.0)
+    skylight(mut s,a,t)
+    let actor=a.local(1343.0+126.0*j+42.0*close,533.0+31.0*j,0.11*j-0.12*close,1.54).scale(-1.0,1.0)
+    conductor(mut s,actor,t,0.09+0.71*j+0.51*pull-0.26*close,-0.196+0.32*h-0.19*send)
+    punch(mut s,a.local(1120.0+121.0*h,662.0+71.0*h,PI-0.07+0.34*h,1.19).scale(1.0,-1.0),0.0)
+    let x=816.0-57.0*j+31.0*send
+    let y= -411.0+1076.0*h+69.0*j+9.0*v
+    let body=a.at(x,y).zoom(1.29)
+    let far=toe_blend(foot(165.0,71.0,-0.32),foot(197.0,-213.0,-2.48),h)
+    let f=toe_blend(far,foot(102.0,36.0,0.19),ease(t,0.78,1.97))
+    let slap=toe_blend(foot(-185.0,-8.0,0.91),foot(-197.0,-112.0,1.88),h)
+    let lift=toe_blend(slap,foot(-172.0,-272.0,2.74),send)
+    let arm_l=toe_blend(lift,foot(-118.0,47.0,-0.17),ease(t,1.77,2.57))
+    let legs=foot(-69.0-j*52.0,231.0-64.0*j,-0.15*j)
+    let rear=foot(67.0+66.0*j,226.0-57.0*j,0.0)
+    let act=Act{fore:legs,rear,hand:arm_l,other:f,elbow:-1.0,second:1.0,lost:true,spread:0.87-0.43*close,pose:0.8-0.51*close,wind:1.1-0.85*h,turn:0.1,punched:true}
+    bot(mut s,body,t,act)
+    let height=49.0+31.0*pull-37.0*ease(t,1.41,2.21)-48.0*v
+    spring(mut s,body,1.0,-170.0,height,39.0)
+    if t<1.388 {
+        let xx=437.0+64.0*send+(x-501.0)*toss
+        let yy=460.0-83.0*send+(y-1.29*(233.0+height)-377.0)*toss-172.0*arc(toss)
+        o(mut s,a,over(WINE,0.7),431.0,614.0,145.0*(1.0-send),11.0)
+        let face=a.local(xx,yy,-0.19+0.21*j+0.19*toss+0.47*arc(toss),1.7-0.41*send)
+        head(mut s,face,t,0.48-0.21*toss,0.0,j,0.23+0.65*send,0.27+0.59*arc(toss))
+        if t>0.47 {
+            spark(mut s,a.at(489.0,574.0).scale(1.0,0.41),(t-0.48)*3.0,14u64,CLOUD)
+        }
+    } else {
+        fasten(mut s,body.at(1.0,-233.0-height),t)
+        spark(mut s,body.at(0.0,-196.0).scale(1.26,0.61),(t-1.388)*3.42,19u64,HONEY)
+    }
+}

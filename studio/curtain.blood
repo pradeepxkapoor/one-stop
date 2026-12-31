@@ -1,0 +1,88 @@
+namespace tram
+
+// Seven hand-cut letters. Units follow the raked destination board.
+// The hole of the O and the bowl of the P show the deeper ink pass.
+fn glyph(mut s:[u32],p:Pen,n:u64,c:u32) {
+    if n==0u64 || n==5u64 {
+        poly(mut s,p,c,[0.0,52.0,3.0,20.0,12.0,6.0,26.0,-1.0,51.0,-2.0,67.0,3.0,77.0,19.0,79.0,60.0,75.0,90.0,66.0,104.0,51.0,110.0,23.0,109.0,8.0,101.0,2.0,84.0])
+        poly(mut s,p,INK,[28.0,36.0,30.0,25.0,37.0,21.0,44.0,21.0,50.0,27.0,51.0,71.0,48.0,85.0,40.0,89.0,32.0,85.0,28.0,75.0])
+    } else if n==1u64 {
+        poly(mut s,p,c,[0.0,108.0,0.0,1.0,27.0,0.0,54.0,56.0,52.0,-1.0,76.0,-1.0,76.0,108.0,52.0,109.0,23.0,53.0,25.0,108.0])
+    } else if n==2u64 {
+        poly(mut s,p,c,[2.0,107.0,0.0,0.0,75.0,0.0,74.0,23.0,29.0,23.0,29.0,42.0,66.0,41.0,67.0,62.0,29.0,63.0,28.0,84.0,76.0,84.0,75.0,108.0])
+    } else if n==3u64 {
+        poly(mut s,p,c,[0.0,73.0,25.0,73.0,28.0,84.0,41.0,89.0,50.0,85.0,51.0,76.0,42.0,68.0,12.0,56.0,2.0,42.0,1.0,22.0,8.0,8.0,23.0,0.0,53.0,-1.0,69.0,5.0,76.0,19.0,77.0,33.0,51.0,34.0,46.0,23.0,36.0,20.0,28.0,24.0,28.0,32.0,35.0,38.0,65.0,51.0,77.0,65.0,78.0,87.0,69.0,102.0,52.0,110.0,23.0,109.0,6.0,99.0,1.0,88.0])
+    } else if n==4u64 {
+        poly(mut s,p,c,[-1.0,0.0,82.0,-1.0,81.0,24.0,55.0,24.0,54.0,108.0,26.0,109.0,27.0,23.0,0.0,24.0])
+    } else {
+        poly(mut s,p,c,[1.0,0.0,48.0,0.0,65.0,4.0,76.0,18.0,79.0,38.0,74.0,59.0,60.0,69.0,28.0,72.0,28.0,108.0,1.0,109.0])
+        poly(mut s,p,INK,[28.0,21.0,44.0,22.0,50.0,28.0,50.0,44.0,45.0,50.0,28.0,50.0])
+    }
+}
+fn logotype(mut s:[u32],p:Pen,t:f64) {
+    let a=p.rot(-0.078).shear(-0.09,0.0)
+    for j in 0..5u64 {
+        let layer=j.to_f64()
+        let v=a.at(9.0-2.2*layer,21.0-5.25*layer)
+        for i in 0..7u64 {
+            let top=i<3u64
+            let x=if top {10.0+86.0*i.to_f64()} else {(i.to_f64()-3.0)*86.0-32.0}
+            let y=if top {0.0} else {121.0}
+            let z=if top {FIRE} else {LIGHT}
+            let depth=if j<4u64 {INK} else {z}
+            let b=ease(t,0.07+0.021*i.to_f64(),0.24+0.021*i.to_f64())
+            let f=0.103*beat(t*5.1-0.19*i.to_f64())*damp(t-0.11,4.0)
+            let u=v.at(x+39.0,y+54.0).zoom((1.0+f)*b)
+            if b>0.02 {
+                glyph(mut s,u.at(-39.0,-54.0),i,depth)
+            }
+        }
+    }
+}
+
+fn curtain(mut s:[u32],p:Pen,t:f64) {
+    let chase=ease(t,-0.045,0.42)
+    let c=p.local(800.0,450.0,-0.066+0.056*chase,1.113).at(-800.0,-450.0)
+    let pause=ease(t,0.55,0.99)
+    let f=2.25*t.min(0.785)+0.015*(t-0.785).max(0.0)
+    seaside(mut s,c,t,552.0,-370.0+310.0*t)
+    dot(mut s,c,0xffdc89,1106.0,316.0,425.0)
+    for i in 0..21u64 {
+        let a=c.local(1076.0,345.0,i.to_f64()*TAU/21.0+0.035*t,1.0)
+        tri(mut s,a,over(0xffd273,0.47),0.0,0.0,841.0,-73.0,849.0,15.0)
+    }
+    paving(mut s,c,-2320.0*t,786.0)
+    let b=c.at(955.0-451.0*chase-38.0*t,798.0).scale(-1.002,1.002)
+    let cycle=f+0.19
+    scuff(mut s,b,cycle)
+    o(mut s,b,over(INK,0.35),3.0,1.0,176.0,21.0)
+    let step_pose=run_pose(cycle,false)
+    let act=Act{gone:true,punched:true,eye:0.66,voice:0.66,yaw:0.81,hand:foot(151.0,-311.0,2.46),spread:0.47,..step_pose}
+    let base=b.at(0.0,-height_run(cycle))
+    bot(mut s,base,t,Act{bare:true,..act})
+    let r=base.rot(act.torso)
+    socket(mut s,r.scale(-1.0,1.0),t,1.48)
+    pose_arm(mut s,r,t,pt(-55.0,-135.0),pt(-158.0,-226.0),foot(-68.0,-347.0,-1.66),true,0.32)
+    rush(mut s,c.scale(-1.0,1.0).at(-1600.0,0.0),t,21u64)
+    for i in 0..7u64 {
+        let x=cyc(t*1.1+0.16*i.to_f64())
+        let a=c.local(160.0+1295.0*x,844.0-125.0*arc(x)+56.0*beat(x*2.0),11.0*x,0.74+0.52*rnd(i))
+        ticket(mut s,a.scale(1.0,0.15+0.84*beat(x).abs()),true)
+    }
+    let title=c.local(830.0,174.0+22.0*(1.0-chase),-0.033*pause,2.04)
+    logotype(mut s,title,t)
+    let l=ease(t,0.23,0.61)
+    if l>0.0 {
+        let badge=title.local(131.0,281.0,0.26*(1.0-l),0.65*l)
+        crest(mut s,badge)
+    }
+}
+fn finale(mut s:[u32],p:Pen,t:f64) {
+    if t<44.0 {offer(mut s,p,t-42.0)}
+    else if t<45.25 {stamp(mut s,p,t-44.0)}
+    else if t<48.0 {assemble(mut s,p,t-45.25)}
+    else if t<52.5 {rest(mut s,p,t-48.0)}
+    else if t<55.0 {arrive(mut s,p,t-52.5)}
+    else if t<58.75 {goodbye(mut s,p,t-55.0)}
+    else {curtain(mut s,p,t-58.75)}
+}

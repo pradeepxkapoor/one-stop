@@ -1,0 +1,104 @@
+namespace tram
+
+const UPRIGHT:u64=0u64
+const REED:u64=1u64
+const CORNET:u64=2u64
+const TINES:u64=3u64
+const PICK:u64=4u64
+const BELLOWS:u64=5u64
+const TUBA:u64=6u64
+const WOOD:u64=7u64
+const FLUTE:u64=8u64
+
+// A small pit band. The pitch integrator follows each player's attack,
+// drift, vibrato and release. Each voice has its own overtone envelope.
+fn play(mut a:[f32],who:u64,at:f64,n:f64,d:f64,level:f64,pan:f64) {
+    if level<0.0001 || d<0.004 {return}
+    let hz=pitch(n)
+    let start=sample_pos(at)
+    let stop=until(at+d,a.len())
+    if start>=stop {return}
+    let place=seat(level,pan)
+    let seed=start+who*971u64+n.to_u32_sat().to_u64()
+    let shake=4.88+1.43*rnd(seed)
+    let detune=1.0+0.0048*(rnd(seed+21u64)-0.5)
+    let f=hz*detune/SR
+    let phase=0.0f64
+    let drift=rnd(seed+2u64)
+    let filter=0.0f64
+    let hiss=0.0f64
+    let end:f64=if who==TINES {0.18} else {0.057}
+    let att:f64=if who==REED || who==TUBA || who==FLUTE {0.029} else {if who==CORNET || who==BELLOWS {0.019} else {0.0039}}
+    for i in start..stop {
+        let t=(i-start).to_f64()/SR
+        let u=t/d
+        let q=ease(t,0.0,att)*(1.0-ease(t,d-end.min(d*0.43),d))
+        let noise=white(i+seed)
+        let wind=0.0f64
+        let val=0.0f64
+        let startle=(-t*46.0).exp()
+        let vibrato=beat(shake*t+drift)*ease(t,0.071,0.29)
+        let p=TAU*phase
+        if who==UPRIGHT {
+            wind=0.044*startle
+            let life=(-4.36*t).exp()
+            let body=0.85*p.sin()+life*(0.43*(2.001*p).sin()+0.31*(3.005*p).sin())+0.12*life*life*(4.011*p+0.35).sin()
+            let finger=0.16*noise+0.23*(p*7.7).sin()+0.105*(p*12.9).sin()
+            val=life*body+startle*finger
+        } else if who==REED {
+            wind=0.008*vibrato-0.061*startle-0.013*ease(u,0.77,1.0)
+            let e=1.0-0.16*u+0.073*vibrato
+            let reed=(p+0.053*(p*2.0).sin()).sin()+0.19*(2.0*p).sin()+0.36*(3.0*p).sin()+0.105*(5.0*p+1.1).sin()+0.068*(7.0*p).sin()
+            val=e*reed+0.033*noise+startle*0.08*(p*2.48).sin()
+        } else if who==CORNET || who==TUBA {
+            let brass=who==CORNET
+            let plunger=0.44+0.55*arc(u)+0.13*beat(t*4.1)
+            let w=0.55+0.38*plunger
+            let lip=0.69+0.31*ease(t,0.0,0.041)
+            wind=0.007*vibrato-(if brass {0.076} else {0.15})*startle-0.025*ease(u,0.81,1.0)
+            let first=p.sin()+0.54*(2.0*p+0.09).sin()
+            let higher=0.41*(3.0*p).sin()+0.33*(4.0*p).sin()+0.21*(5.0*p).sin()+0.17*(6.0*p+0.24).sin()+0.11*(7.0*p).sin()
+            let air=first+plunger*lip*higher+0.022*noise
+            val=w*(if brass {0.76*air+plunger*(0.17*(5.0*p).sin()+0.07*(7.0*p).sin())} else {0.77*first+0.21*higher})
+        } else if who==TINES || who==WOOD {
+            let metal=who==TINES
+            let life=(-t*(if metal {2.79} else {12.6})).exp()
+            let partial:f64=if metal {4.004} else {3.914}
+            let bell=p.sin()+0.16*life*(p*partial).sin()+0.29*startle*(p*7.81).sin()
+            val=life*bell*(0.94+0.06*beat(5.0*t))+0.08*startle*noise
+        } else if who==PICK {
+            let life=(-5.28*t).exp()
+            let base=0.76*p.sin()+life*(0.48*(p*2.003+0.3).sin()+0.28*(p*3.008+0.36).sin())
+            let snap=(0.18*(4.013*p).sin()+0.19*(5.026*p).sin()+0.14*(7.06*p).sin())
+            val=life*(base+snap*life*life)+startle*(0.34*noise+0.22*(p*13.1).sin())
+            wind=0.021*startle
+        } else if who==BELLOWS {
+            let e=0.79+0.16*arc(u)+0.095*beat(3.4*t+drift)
+            let musette=0.69*p.sin()+0.35*(1.012*p+0.24).sin()+0.27*(2.0*p+0.12).sin()+0.19*(3.011*p).sin()+0.11*(4.0*p).sin()+0.088*(5.006*p).sin()
+            val=e*musette+0.024*noise
+            wind=0.003*vibrato-0.031*startle
+        } else {
+            wind=0.009*vibrato-0.023*startle+0.005*beat(0.8*t)
+            let top=0.31*(2.0*p).sin()+0.13*(3.0*p+0.2).sin()
+            val=(0.81+0.08*vibrato)*(p.sin()+(1.0-0.53*u)*top)+0.12*noise
+        }
+        let k:f64=if who==UPRIGHT {0.18} else {if who==FLUTE {0.25} else {0.53}}
+        hiss=hiss+0.1*(noise-hiss)
+        filter=filter+k*(val+0.043*hiss-filter)
+        sum_in(mut a,i,filter*q,place)
+        phase=phase+f*(1.0+wind)
+    }
+}
+
+// A compact phrase is a sequence of triplets in beats, MIDI pitch, beats.
+// Swing and dynamics are written in, so short stabs can land on picture.
+fn phrase(mut a:[f32],who:u64,at:f64,gain:f64,pan:f64,notes:[f64]) {
+    for i in 0..notes.len()/3u64 {
+        let j=i*3u64
+        let u=notes[j]
+        let d=notes[j+2u64]
+        let amp:f64=if d<0.3 {0.82} else {1.0}
+        let v=0.92+0.122*rnd(i+sample_pos(at))
+        play(mut a,who,at+u*0.5,notes[j+1u64],d*0.5,gain*amp*v,pan)
+    }
+}

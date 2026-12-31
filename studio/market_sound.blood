@@ -1,0 +1,114 @@
+namespace tram
+fn crowd(mut a:[f32],t:f64) {
+    for j in 0..13u64 {
+        let x=rnd(j+128u64)
+        let q=rnd(j+96u64)
+        let p=x*1.56-0.78
+        let d=0.211+0.41*q
+        let f=164.0+125.0*x+36.0*q
+        let on=t+0.213*rnd(j+201u64)
+        whistle(mut a,on,d,f,f*1.08,0.29*f,8.0,17.0,0.27,0.009,p,0.09)
+        whistle(mut a,on,d,f*2.0,f*2.16,0.58*f,11.0,14.0,0.27,0.007,p,0.07)
+        scatter(mut a,on,d,d*0.39,308.0,4432.0,0.013,p,0.14)
+    }
+}
+fn moped(mut a:[f32],start:f64) {
+    let k=sample_pos(start)
+    let last=until(start+1.14,a.len())
+    if last<=k {return}
+    let angle=0.0f64
+    for i in k..last {
+        let t=(i-k).to_f64()/SR
+        let u=t/1.14
+        let rate=94.0+46.0*ease(u,0.0,0.45)-76.0*ease(u,0.41,0.88)+4.0*beat(11.3*t)
+        angle=angle+rate/SR
+        let x=beat(angle)+0.69*beat(2.0*angle)+0.41*beat(4.0*angle)
+        let y=beat(13.0*angle+0.16*beat(angle*0.5))
+        let r=0.8+0.2*beat(angle*0.5)
+        let body=x*0.61+0.24*r*y+0.11*white(i)
+        sum_in(mut a,i,body*arc(u)*r,seat(0.052,0.78-1.56*u))
+    }
+}
+fn chase_reel(mut a:[f32]) {
+    moped(mut a,11.814)
+    whistle(mut a,12.057,0.142,560.0,531.0,43.0,8.0,15.0,0.107,0.064,0.616,-0.25)
+    whistle(mut a,12.243,0.211,558.0,504.0,47.0,9.0,13.0,0.101,0.052,0.407,-0.32)
+    zip_sound(mut a,12.418,0.23,0.081,-1.71)
+    tap_wood(mut a,12.517,321.0,0.081,0.043)
+    scatter(mut a,12.514,0.371,0.078,641.0,6170.0,0.058,0.0,0.67)
+    for i in 0..9u64 {
+        let g:f64=if i==5u64 || i==6u64 {0.008} else {0.077}
+        sneaker(mut a,11.75+0.25*i.to_f64(),g,i+5u64,-0.49+0.089*i.to_f64())
+    }
+    dog_yap(mut a,12.924,0.065)
+    dog_yap(mut a,13.155,0.053)
+    spring_sound(mut a,13.219,231.0,0.34,0.055,-0.26)
+    tap_wood(mut a,13.504,589.0,0.109,0.005)
+    scatter(mut a,13.51,0.142,0.023,1025.0,9632.0,0.09,0.037,0.32)
+    impact(mut a,13.681,168.0,0.082,0.187)
+    zip_sound(mut a,13.984,0.176,0.069,1.29)
+    for i in 0..6u64 {
+        let t=i.to_f64()/6.0
+        sneaker(mut a,14.24+t*1.5,0.062,i,t*1.2-0.6)
+    }
+    zip_sound(mut a,14.923,0.42,0.073,1.73)
+    shutter(mut a,15.0)
+    crowd(mut a,15.064)
+    flap(mut a,15.589,0.062,0.51)
+    for i in 0..10u64 {sneaker(mut a,16.0+0.25*i.to_f64(),0.067,i,-0.16+0.021*i.to_f64())}
+    for i in 0..4u64 {
+        let u=i.to_f64()
+        let k=16.31+u*0.458
+        scatter(mut a,k,0.42,0.147,113.0,1252.0,0.058,0.17,-0.97)
+        scatter(mut a,k+0.085,0.204,0.126,1176.0,6019.0,0.031,0.16,-1.17)
+    }
+    zip_sound(mut a,16.818,0.311,0.092,-1.65)
+    hardware(mut a,16.889,5u64,0.021,0.23,-0.41)
+    spring_sound(mut a,17.088,476.0,0.306,0.056,-0.21)
+    tracks(mut a,18.473,20.993,0.061,0.021,0.329)
+    ding(mut a,18.651,737.0,0.069,0.565)
+    ding(mut a,18.899,737.0,0.058,0.293)
+    zip_sound(mut a,19.182,1.17,0.104,-1.84)
+    whistle(mut a,18.753,1.99,212.0,98.0,-32.0,3.0,2.16,0.145,0.055,0.052,-1.72)
+    smash(mut a,19.823)
+    zip_sound(mut a,20.583,0.313,0.056,-1.59)
+    wheels(mut a,20.827,5.17,0.068,39u64)
+    for i in 0..23u64 {
+        let r=rnd(i+267u64)
+        let p=0.79-1.64*rnd(i+616u64)
+        tap_wood(mut a,21.027+4.94*r,228.0+423.0*rnd(i+5u64),0.022+0.044*rnd(75u64+i),p)
+    }
+    zip_sound(mut a,21.506,0.358,0.062,1.077)
+    flap(mut a,22.001,0.089,-0.21)
+    zip_sound(mut a,22.206,0.55,0.086,-1.54)
+    whistle(mut a,22.074,0.559,489.0,1105.0,161.0,7.0,9.0,0.035,0.038,-0.273,-0.61)
+    zip_sound(mut a,23.95,0.30,0.081,1.144)
+    crowd(mut a,24.039)
+    zip_sound(mut a,24.72,0.197,0.091,-0.98)
+    tap_wood(mut a,24.811,504.0,0.14,0.36)
+    metal(mut a,24.827,581.0,0.211,0.065,0.281)
+    whistle(mut a,25.217,0.611,721.0,265.0,287.0,19.0,12.0,0.28,0.044,0.0,0.81)
+    scatter(mut a,25.211,0.786,0.41,522.0,8125.0,0.081,0.29,0.74)
+    tracks(mut a,26.0,27.0,0.033,0.128,0.425)
+    snip(mut a,26.5,1.04,0.081)
+    surf(mut a,27.0,3.0,0.020)
+    wheels(mut a,27.0,1.437,0.105,15u64)
+    for i in 0..15u64 {
+        let u=i.to_f64()/15.0
+        impact(mut a,27.0+u*1.43,139.0+72.0*rnd(i+122u64),0.07,-0.22+u*0.32)
+    }
+    hardware(mut a,27.0,19u64,0.022,1.38,0.0)
+    spring_sound(mut a,28.417,169.0,0.365,0.057,-0.22)
+    zip_sound(mut a,28.527,0.426,0.078,-1.18)
+    wheels(mut a,28.804,1.176,0.088,12u64)
+    impact(mut a,28.819,108.0,0.133,-0.01)
+    zip_sound(mut a,29.47,0.29,0.056,-1.392)
+    tracks(mut a,30.0,31.0,0.03,0.145,0.511)
+    snip(mut a,30.5,1.16,-0.032)
+    surf(mut a,31.0,3.67,0.028)
+    wheels(mut a,31.21,1.031,0.091,10u64)
+    tap_wood(mut a,31.728,115.0,0.125,0.056)
+    whistle(mut a,31.684,0.739,103.0,621.0,-113.0,22.0,14.0,0.185,0.045,0.121,0.513)
+    impact(mut a,32.194,93.0,0.139,0.323)
+    zip_sound(mut a,32.389,0.53,0.148,1.49)
+}

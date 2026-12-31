@@ -1,0 +1,161 @@
+namespace tram
+fn bouquet(mut s:[u32],p:Pen) {
+    for j in 0..6u64 {
+        let x= -24.0+9.0*j.to_f64()
+        ln(mut s,p,LEAF,x*0.6,34.0,-x,-45.0,6.0)
+    }
+    for j in 0..25u64 {
+        let a=p.rot(TAU*rnd(j+937u64))
+        let y=26.0+rnd(j+123u64)*32.0
+        o(mut s,a,JADE,0.0,-y,11.0,21.0)
+    }
+    for j in 0..32u64 {
+        let a=p.rot(TAU*rnd(j+434u64))
+        let y=rnd(j+632u64)*51.0
+        dot(mut s,a,if j%2u64==0u64 {RED} else {0xff9282},0.0,-y,13.0)
+        dot(mut s,a,0xf9b16e,0.0,-y,6.0)
+    }
+    box(mut s,p,RED,-17.0,45.0,32.0,7.0)
+}
+fn newlywed(mut s:[u32],p:Pen,f:f64,bride:bool) {
+    let a=p.at(0.0,-318.0).rot((if bride {-0.23} else {0.16})*f)
+    let fabric=if bride {0xfff8dfu32} else {INK}
+    if bride {
+        let wind=p.at(28.0,-486.0)
+        let veil=wind.shear(0.0,-0.37*f).scale(1.0+2.25*f,1.0-0.54*f)
+        poly(mut s,veil,over(LIGHT,0.8),[-31.0,26.0,12.0,-6.0,66.0,21.0,100.0,114.0,148.0,234.0,168.0,366.0,132.0,329.0,123.0,367.0,87.0,353.0,46.0,366.0,-18.0,263.0])
+        bow(mut s,veil,MILK,3.0,15.0,9.0,94.0,50.0,161.0,357.0)
+        sh(mut s,p,LIGHT,3.0,[-54.0,-305.0,34.0,-305.0,94.0,-98.0,172.0,-8.0,85.0,2.0,-95.0,0.0,-141.0,-17.0,-89.0,-106.0])
+        tri(mut s,p,0xe5caa9,-69.0,-22.0,-19.0,-281.0,-24.0,-3.0)
+        tri(mut s,p,0xedd3b3,41.0,-186.0,62.0,-19.0,110.0,-12.0)
+        line(mut s,p,0xebac8a,3.0,[-137.0,-17.0,-88.0,-11.0,54.0,-7.0,109.0,-9.0,145.0,-12.0])
+    } else {
+        for j in 0..2u64 {
+            let b=p.at(j.to_f64()*66.0-36.0,0.0)
+            q(mut s,b,0x182134,-26.0,-321.0,24.0,-321.0,15.0,-13.0,-18.0,-13.0)
+            o(mut s,b,INK,11.0,-13.0,39.0,14.0)
+            brush(mut s,b,0x414356,-6.0,-217.0,8.0,-42.0,10.0,0.0)
+        }
+    }
+    sh(mut s,a,fabric,3.0,[-73.0,-89.0,-28.0,-116.0,28.0,-116.0,74.0,-89.0,56.0,-45.0,45.0,33.0,-49.0,34.0,-58.0,-47.0])
+    if !bride {
+        tri(mut s,a,LIGHT,-39.0,-108.0,39.0,-108.0,0.0,-7.0)
+        tri(mut s,a,0x334156,-48.0,-96.0,9.0,-3.0,-62.0,-61.0)
+        tri(mut s,a,0x334156,52.0,-96.0,14.0,-18.0,62.0,-61.0)
+        tri(mut s,a,FIRE,-18.0,-98.0,-18.0,-70.0,12.0,-88.0)
+        tri(mut s,a,FIRE,20.0,-96.0,20.0,-69.0,-8.0,-83.0)
+    } else {
+        tri(mut s,a,SKIN,-42.0,-122.0,39.0,-113.0,0.0,-67.0)
+        box(mut s,a,0xebcda9,-51.0,7.0,94.0,8.0)
+    }
+    let h=a.at(1.0,-158.0).rot(0.17*f)
+    box(mut s,h,SKIN,-14.0,28.0,30.0,39.0)
+    ring(mut s,h,INK,0.0,-15.0,54.0,2.0)
+    if bride {
+        ring(mut s,h,INK,-32.0,-57.0,32.0,2.0)
+        bouquet(mut s,h.local(-20.0,-64.0,0.0,0.47))
+    } else {
+        o(mut s,h,INK,18.0,-44.0,50.0,23.0)
+    }
+    o(mut s,h,0xffaf72,1.0,7.0,44.0,55.0)
+    ring(mut s,h,SKIN,-42.0,19.0,11.0,2.0)
+    o(mut s,h,INK,-21.0,-28.0,33.0,19.0)
+    o(mut s,h,INK,21.0,-35.0,31.0,21.0)
+    for j in 0..2u64 {
+        let x= -13.0+28.0*j.to_f64()
+        let r=6.0+5.0*f
+        o(mut s,h,LIGHT,x,7.0,r,7.0+9.0*f)
+        o(mut s,h,INK,x+4.0*f,7.0,4.0,6.0)
+        ln(mut s,h,WINE,x-7.0,-6.0-11.0*f,x+6.0,-9.0-10.0*f,3.0)
+        o(mut s,h,0xf47c62,x*1.57,22.0,8.0,5.0)
+    }
+    tri(mut s,h,NOS,-2.0,26.0,0.0,11.0,9.0,25.0)
+    if f<0.32 {bow(mut s,h,OX,3.0,-7.0,31.0,0.0,42.0,14.0,28.0)} else {o(mut s,h,WINE,5.0,36.0,7.0,10.0)}
+    for j in 0..2u64 {
+        let v=if j==0u64 {-1.0} else {1.0}
+        let b=a.at(v*61.0,-78.0)
+        let x=v*(124.0*f+24.0)
+        let y=142.0-f*174.0
+        rod(mut s,b,INK,0.0,0.0,x,y,36.0)
+        rod(mut s,b,fabric,0.0,0.0,x,y,32.0)
+        ring(mut s,b,SKIN,x,y,16.0,2.0)
+        if bride && j==0u64 {bouquet(mut s,b.local(x+6.0+86.0*f,y-30.0-296.0*f,-0.3+3.2*f,1.22))}
+    }
+    alerts(mut s,h.local(63.0,-59.0,-0.75,0.8),f)
+}
+fn church(mut s:[u32],p:Pen,t:f64) {
+    seaside(mut s,p,t,525.0,-74.0)
+    for i in 0..2u64 {
+        let a=if i==0u64 {p} else {p.at(1600.0,0.0).scale(-1.0,1.0)}
+        facade(mut s,a.at(-85.0,639.0).zoom(0.72),i+1u64,false)
+        for j in 0..2u64 {
+            let b=a.at(231.0+99.0*j.to_f64(),682.0)
+            box(mut s,b,0x854431,-12.0,-191.0,24.0,190.0)
+            o(mut s,b,0x194547,0.0,-297.0,58.0,223.0-60.0*j.to_f64())
+            o(mut s,b,0x286155,17.0,-327.0,33.0,184.0-74.0*j.to_f64())
+        }
+    }
+    box(mut s,p,0xfcbf8a,413.0,-221.0,778.0,977.0)
+    box(mut s,p,0xfad09f,453.0,-129.0,684.0,825.0)
+    for j in 0..2u64 {
+        let a=p.at(460.0+681.0*j.to_f64(),0.0)
+        rect(mut s,a,0xffdeac,-37.0,-191.0,74.0,806.0,4.0)
+        box(mut s,a,0xe19464,-34.0,-109.0,26.0,682.0)
+        rect(mut s,a,0xae5a44,-45.0,553.0,91.0,84.0,2.0)
+    }
+    o(mut s,p,0xaa5739,800.0,340.0,278.0,284.0)
+    box(mut s,p,0xaa5739,522.0,334.0,556.0,301.0)
+    dot(mut s,p,LIME,800.0,340.0,257.0)
+    box(mut s,p,LIME,543.0,340.0,514.0,338.0)
+    dot(mut s,p,0x513239,800.0,340.0,221.0)
+    box(mut s,p,0x513239,579.0,340.0,442.0,331.0)
+    for j in 0..6u64 {
+        let x=589.0+j.to_f64()*71.0
+        rect(mut s,p,0x793f33,x,314.0,65.0,323.0,2.0)
+    }
+    for j in 0..14u64 {
+        let b=p.at(800.0,340.0).rot(PI*j.to_f64()/13.0-PI*0.5)
+        ln(mut s,b,0xa0754b,0.0,0.0,0.0,-205.0,3.0)
+        bouquet(mut s,b.at(0.0,-260.0).zoom(if j%3u64==0u64 {0.67} else {0.43}))
+    }
+    paving(mut s,p,0.0,646.0)
+    for j in 0..4u64 {
+        let y=611.0+j.to_f64()*28.0
+        let w=861.0+j.to_f64()*167.0
+        box(mut s,p,0x994c39,800.0-w/2.0,y,w,32.0)
+        box(mut s,p,0xffc691,800.0-w/2.0,y,w,15.0)
+    }
+    q(mut s,p,0xbf392f,627.0,619.0,939.0,619.0,1108.0,950.0,503.0,950.0)
+}
+fn wedding(mut s:[u32],p:Pen,t:f64) {
+    let f=pulse(t,0.55,1.18,2.86)
+    let g=ramp(t,0.47,1.44)
+    // shutter catches him for two exposures at the middle of the frame
+    let u=g-0.11*ease(g,0.35,0.53)+0.11*ease(g,0.56,0.88)
+    let a=p.local(800.0,450.0,0.044*beat(t*2.0)*f,1.29-0.27*ease(t,0.0,0.69)+0.12*ease(t,1.25,2.0)).at(-800.0,-456.0)
+    church(mut s,a,t)
+    for j in 0..10u64 {
+        let b=a.at(-56.0+142.0*j.to_f64()+(if j>4u64 {443.0} else {0.0}),836.0)
+        guest(mut s,b,j,t)
+    }
+    newlywed(mut s,a.at(684.0,822.0).scale(-1.12,1.12),f,false)
+    newlywed(mut s,a.at(933.0,828.0),f,true)
+    for j in 0..57u64 {
+        let y=wrap(1199.0*rnd(j+130u64)+t*(180.0+171.0*rnd(j+55u64)),1138.0)-180.0
+        let b=a.local(1552.0*rnd(j*67u64)+148.0*beat(t*0.5+rnd(j)),y,13.0*t+rnd(j)*22.0,1.0)
+        box(mut s,b,if j%2u64==0u64 {MILK} else {RED},-8.0,-4.0,16.0,8.0)
+    }
+    let x= -322.0+2413.0*u
+    o(mut s,a,over(INK,0.32),x,857.0,200.0,20.0)
+    run(mut s,a.at(x,867.0).zoom(1.25),t,u*2.92,true)
+    for j in 0..4u64 {
+        let b=p.at(800.0,450.0).scale(if j%2u64==0u64 {1.0} else {-1.0},if j<2u64 {1.0} else {-1.0})
+        line(mut s,b,over(LIGHT,0.84),5.0,[602.0,362.0,712.0,362.0,712.0,265.0])
+    }
+    line(mut s,p,LIGHT,3.0,[771.0,450.0,829.0,450.0])
+    ln(mut s,p,LIGHT,800.0,421.0,800.0,479.0,3.0)
+    if t>=1.0 && t<1.32 {wash_overlay(mut s,p,LIGHT,damp(t-1.0,14.0))}
+}
+fn wash_overlay(mut s:[u32],p:Pen,c:u32,f:f64) {
+    box(mut s,p,over(c,f),0.0,0.0,1600.0,900.0)
+}

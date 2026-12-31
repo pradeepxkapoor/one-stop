@@ -1,0 +1,87 @@
+namespace tram
+
+// Two passes put the elbow through the leather sling, so the empty
+// socket later swings with the same pendulum as the weight of the arm.
+fn sling(mut s:[u32],p:Pen,front:bool) {
+    if !front {
+        bow(mut s,p,INK,27.0,-9.0,0.0,-158.0,438.0,0.0,403.0)
+        bow(mut s,p,0xb3552e,19.0,-9.0,0.0,-158.0,438.0,0.0,403.0)
+        bow(mut s,p,0xfaad63,4.0,-12.0,0.0,-162.0,438.0,0.0,402.0)
+        rod(mut s,p,INK,0.0,0.0,61.0,302.0,26.0)
+        rod(mut s,p,0xc66333,0.0,0.0,61.0,302.0,18.0)
+        ln(mut s,p,0xffbf67,8.0,0.0,65.0,294.0,4.0)
+    } else {
+        bow(mut s,p,INK,27.0,-51.0,389.0,76.0,454.0,61.0,298.0)
+        bow(mut s,p,0xa74b2e,20.0,-51.0,389.0,76.0,454.0,61.0,298.0)
+        bow(mut s,p,0xf6934e,9.0,-51.0,385.0,73.0,444.0,58.0,298.0)
+        box(mut s,p,INK,-23.0,-15.0,46.0,84.0)
+        rect(mut s,p,0x994529,-20.0,-12.0,40.0,77.0,3.0)
+        screw(mut s,p,0.0,47.0,6.0)
+        ring(mut s,p,HONEY,0.0,3.0,19.0,4.0)
+        dot(mut s,p,WINE,0.0,3.0,9.0)
+    }
+}
+fn hook_arm(mut s:[u32],p:Pen,t:f64,root:Pt,elbow:Pt,wrist:Toe,open:f64,loose:f64) {
+    let d=pt(wrist.x,wrist.y)
+    bow(mut s,p,INK,2.6,root.x-11.0,root.y,elbow.x-52.0+12.0*beat(t),elbow.y+78.0,d.x,d.y)
+    piston(mut s,p,root,elbow,16.0,RED)
+    casing(mut s,p,elbow,d,27.0,TOMATO)
+    joint(mut s,p,root.x,root.y,30.0,RED)
+    if loose>0.0 {
+        let a=p.at(root.x,root.y)
+        ring(mut s,a,WINE,0.0,0.0,19.0,2.5)
+        dot(mut s,a,INK,0.0,0.0,14.0)
+        for j in 0..3u64 {
+            let f=j.to_f64()
+            let x= -16.0-12.0*f+15.0*beat(t*1.2+f*0.18)
+            let y=loose*(64.0-21.0*f)
+            bow(mut s,a,INK,3.0,0.0,0.0,x-7.0,y*0.26,x,y)
+            ln(mut s,a,BRASS,x,y,x+4.0,y+6.0,3.5)
+        }
+    }
+    joint(mut s,p,elbow.x,elbow.y,19.5,RED)
+    joint(mut s,p,d.x,d.y,13.0,WINE)
+    hand(mut s,p.local(d.x,d.y,wrist.r,wrist.k),open)
+}
+fn head_hold(mut s:[u32],p:Pen,t:f64,hold:f64,neck:f64,yaw:f64) {
+    let h=foot(80.0+11.0*yaw,-305.0-44.0*neck,1.69+0.04*beat(t))
+    let j=toe_blend(foot(125.0,37.0,-0.05),foot(251.0,-223.0,-2.38),ease(hold,0.0,0.58))
+    let w=toe_blend(j,foot(h.x,h.y,h.r-TAU),ease(hold,0.47,1.0))
+    let elbow=pt(164.0+49.0*arc(hold)+18.0*hold,-58.0-88.0*ease(hold,0.0,0.56)-76.0*ease(hold,0.54,1.0))
+    pose_arm(mut s,p,t,pt(80.0,-135.0),elbow,w,true,0.34+0.66*arc(hold))
+}
+fn rest(mut s:[u32],p:Pen,t:f64) {
+    let hang=ease(t,0.11,0.98)
+    let relax=ease(t,0.86,1.64)
+    let bounce=beat((t-0.95)*1.47)*damp(t-0.95,2.1)
+    let nap=ease(t,1.27,2.46)
+    let wake=ease(t,3.0,3.17)
+    let doze=nap-wake
+    let jerk=beat((t-3.0)*1.46)*damp(t-3.0,2.62)
+    let act=ease(t,3.41,4.17)
+    let stop=1.0-ease(t,2.76,3.48)
+    let sway=0.086*beat(t*0.62)+0.21*jerk
+    let c=p.local(809.0+63.0*wake,461.0+14.0*jerk,0.21*sway,1.04+0.16*nap+0.17*wake).at(-810.0,-454.0+42.0*wake)
+    let drive=650.0*t.min(2.83)+210.0*ease(t,2.62,3.58)
+    saloon(mut s,c,t,drive,true)
+    let turn=0.074+0.048*beat(t*0.45)+0.22*jerk
+    let strap=c.at(676.0,29.0).rot(turn)
+    sling(mut s,strap,false)
+    let x=972.0-56.0*hang+123.0*jerk+18.0*beat(t*0.49)
+    let y=769.0+51.0*doze+18.0*bounce+3.0*beat(t*3.0)*stop
+    let k=1.65
+    let b=c.at(x,y).zoom(k)
+    let neck=1.0-0.27*doze+0.47*jerk+0.18*bounce
+    let face=0.27-0.76*hang+0.82*relax+0.41*wake-0.28*act
+    let r=Act{bare:true,punched:true,turn:0.09,eye:-0.31*doze,blink:0.12*relax+0.85*doze-0.12*wake+pulse(t,1.09,1.16,1.29),voice:-0.83+1.82*wake-0.74*act,chin:-0.22*hang+0.24*relax+0.24*doze-0.39*jerk,wind:0.39*hang+0.88*jerk,yaw:face,neck}
+    bot(mut s,b,t,r)
+    let e=pt((676.0-x-369.0*turn.sin())/k,(29.0-y+369.0*turn.cos())/k)
+    let joint_a=pt(lerp(-141.0,e.x,hang),lerp(-54.0,e.y,hang)-51.0*arc(hang))
+    let theta=0.08+0.76*hang+0.74*relax+0.09*beat(t)+0.3*jerk
+    let dir=1.71+theta-2.07*(1.0-hang)+0.25*arc(hang)
+    let wrist=foot(joint_a.x-117.0*dir.sin(),joint_a.y+117.0*dir.cos(),dir+0.44*relax)
+    hook_arm(mut s,b,t,pt(-80.0,-135.0),joint_a,wrist,0.39+0.56*arc(hang)+0.53*wake,0.0)
+    sling(mut s,strap,true)
+    head_hold(mut s,b,t,act,neck,face)
+    alerts(mut s,b.local(123.0,-294.0,-0.48,1.12),pulse(t,3.01,3.16,3.48))
+}

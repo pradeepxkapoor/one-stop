@@ -1,0 +1,58 @@
+namespace tram
+
+fn socket(mut s:[u32],p:Pen,t:f64,g:f64) {
+    let a=p.at(-80.0,-135.0)
+    joint(mut s,a,0.0,0.0,33.0,RED)
+    ring(mut s,a,OX,0.0,0.0,28.0,2.7)
+    dot(mut s,a,INK,0.0,0.0,22.0)
+    dot(mut s,a,0x472432,5.0,6.0,13.0)
+    for j in 0..4u64 {
+        let v=a.rot(PI*0.5*j.to_f64()+0.53)
+        screw(mut s,v,0.0,25.0,2.1)
+    }
+    let x=beat(t*1.43)*g
+    bow(mut s,a,INK,2.3,0.0,0.0,-26.0-31.0*x,2.0,-36.0-9.0*x,36.0)
+    bow(mut s,a,WINE,2.0,6.0,4.0,-10.0+6.0*x,17.0,-22.0-9.0*x,33.0)
+    brush(mut s,a,HONEY,-36.0-9.0*x,36.0,-39.0-6.0*x,43.0,2.4,0.6)
+}
+fn arrive(mut s:[u32],p:Pen,t:f64) {
+    let unveil=ease(t,0.07,0.62)
+    let leap=ramp(t,0.69,1.43)
+    let plant=arc(ramp(t,1.41,1.67))
+    let start=ease(t,0.67,1.97)
+    let tap=arc(ramp(t,1.57,2.12))
+    let look=ease(t,2.04,2.46)
+    let beyond=ease(t,1.93,2.77)
+    let zoom=ease(t,1.25,2.57)
+    let c=p.local(814.0,452.0,0.027-0.039*start,1.05+0.26*zoom).at(-788.0-188.0*start,-424.0+29.0*zoom)
+    platform(mut s,c,t)
+    let train=c.at(697.0-86.0*beyond,723.0).zoom(1.58)
+    let open=unveil-ease(t,1.55,1.94)
+    streetcar(mut s,train.at(-1444.0,0.0),t*0.001,open)
+    stop_clock(mut s,c.local(1374.0,181.0,0.0,1.0),t+11.0)
+    let shrink=1.0-0.24*plant
+    let x=697.0+358.0*start+7.0*beat(t*1.42)
+    let k=0.73+0.297*start
+    let land=629.0+204.0*leap+25.0*start
+    let y=land-k*275.0-104.0*arc(leap)+63.0*plant-43.0*tap
+    let fore=foot(-54.0-69.0*arc(leap)-41.0*tap+16.0*look,237.0-76.0*arc(leap)-61.0*plant+16.0*tap,0.53*arc(leap)+0.13*tap)
+    let rear=foot(61.0+91.0*arc(leap)+26.0*tap,235.0-52.0*arc(leap)-62.0*plant-78.0*tap,-0.46*arc(leap)-0.16*tap)
+    let yaw=0.07+0.7*start-1.52*look
+    let r=Act{fore,rear,bare:true,turn:0.18+0.38*start,punched:true,wind:0.71*arc(leap),neck:shrink,yaw,voice:-0.63+1.01*look,blink:plant+0.55*tap,chin:-0.022+0.09*look}
+    let b=c.at(x,y).zoom(k)
+    o(mut s,c,over(0x2a1f29,0.41),x+22.0,land,133.0*k,19.0*k)
+    joint(mut s,b,-64.0,-135.0,28.0,RUST)
+    bot(mut s,b,t,r)
+    head_hold(mut s,b,t,1.0,shrink,yaw)
+    if t<0.66 {
+        let edge=train.at(0.0,-63.0).scale(-1.0,1.0)
+        door_leaf(mut s,edge.at(102.0*open,0.0),open)
+        door_leaf(mut s,edge.at(-102.0*open,0.0).scale(-1.0,1.0),open)
+    }
+    if t>1.39 && t<1.87 {
+        dust(mut s,c.at(927.0,842.0),ramp(t,1.39,1.92),411u64)
+        spark(mut s,c.at(1028.0,842.0).scale(0.88,0.3),ramp(t,1.41,1.68),17u64,CLOUD)
+    }
+    if t>2.0 { alerts(mut s,b.at(-115.0,-270.0).rot(PI),pulse(t,2.11,2.27,2.48)) }
+    rush(mut s,p,t*0.21,6u64)
+}

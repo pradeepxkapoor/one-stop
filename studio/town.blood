@@ -1,0 +1,224 @@
+namespace tram
+// Facades are laid out in local elevations. The same shutters and
+// clotheslines can be projected into a down-street or tracking view.
+fn paint(seed:u64)->u32 {
+    let palette=[0xee8961u32,0xf8af78,0xfcce97,0xc46951,0xffbb83,0xf69873,0xebbd8d,0xd57c63,0xffdea3]
+    palette[seed%9u64]
+}
+fn sill(mut s:[u32],p:Pen,i:u64) {
+    let c=if i%4u64==0u64 {0x3c605eu32} else {0x317573u32}
+    let sunlit=i%3u64!=0u64
+    q(mut s,p,over(0x692842,0.37),-31.0,-46.0,41.0,-38.0,57.0,66.0,-14.0,66.0)
+    box(mut s,p,0xffdaa2,-32.0,-52.0,64.0,107.0)
+    box(mut s,p,0x9e5a4c,-28.0,-49.0,55.0,102.0)
+    box(mut s,p,DARK,-24.0,-45.0,49.0,96.0)
+    if sunlit {
+        tri(mut s,p,0x395665,-24.0,35.0,24.0,-18.0,24.0,50.0)
+        tri(mut s,p,0x497d80,14.0,2.0,24.0,-31.0,24.0,-9.0)
+    }
+    box(mut s,p,0xc68256,-1.0,-45.0,3.0,93.0)
+    box(mut s,p,0xb0714a,-24.0,-11.0,49.0,3.0)
+    for u in 0..2u64 {
+        let flip=if u==0u64 {-1.0} else {1.0}
+        let w=p.scale(flip,1.0)
+        let m=if i%7u64==0u64 || (i%5u64==1u64 && u==0u64) { -26.0 } else { 4.0 }
+        let a=w.at(25.0+m,-48.0)
+        rect(mut s,a,c,0.0,0.0,25.0,99.0,2.0)
+        box(mut s,a,LEAF,4.0,6.0,17.0,86.0)
+        for j in 0..10u64 {
+            let y=8.0*j.to_f64()+8.0
+            box(mut s,a,if sunlit {0x558a7b} else {0x38605a},4.0,y,17.0,3.0)
+        }
+        box(mut s,a,0x292a34,-1.0,97.0,27.0,3.0)
+    }
+    box(mut s,p,0x673f3a,-35.0,54.0,82.0,6.0)
+    box(mut s,p,0xffd296,-38.0,50.0,76.0,5.0)
+    if i%4u64==2u64 {
+        box(mut s,p,0x5c4143,-58.0,58.0,118.0,8.0)
+        box(mut s,p,LIME,-62.0,53.0,121.0,6.0)
+        box(mut s,p,BLUE,-57.0,19.0,114.0,3.0)
+        for k in 0..10u64 {
+            let x= -55.0+12.0*k.to_f64()
+            ln(mut s,p,BLUE,x,19.0,x,54.0,1.9)
+        }
+        flower(mut s,p.at(-20.0,28.0),i)
+    }
+}
+fn flower(mut s:[u32],p:Pen,n:u64) {
+    q(mut s,p,0x9b4630,-21.0,-9.0,22.0,-9.0,17.0,14.0,-14.0,12.0)
+    box(mut s,p,0xf58853,-24.0,-12.0,48.0,7.0)
+    for i in 0..27u64 {
+        let j=i*3u64+n*131u64
+        let x=rnd(j)*66.0-33.0
+        let y= -9.0-rnd(j+1u64)*32.0+x.abs()*0.54
+        dot(mut s,p,if i<15u64 {LEAF} else {if i%3u64==0u64 {0xf49a61} else {0xc62f35}},x,y,2.0+6.0*rnd(j+2u64))
+    }
+}
+fn awning(mut s:[u32],p:Pen,w:f64,h:f64,d:f64,c:u32,n:u64) {
+    let dx=w/n.to_f64()
+    for i in 0..n {
+        let a=p.at(i.to_f64()*dx,0.0)
+        let f=if i%2u64==0u64 {c} else {0xffdda8}
+        q(mut s,a,f,0.0,0.0,dx+0.5,0.0,dx+d+0.5,h,d,h)
+        let g=mix(f,WINE,0.26)
+        box(mut s,a,g,d,h,dx+0.5,0.24*dx)
+        o(mut s,a,g,d+dx*0.51,h+dx*0.23,dx*0.506,dx*0.2)
+        brush(mut s,a,over(OX,0.5),dx,0.0,dx+d,h,1.4,0.35)
+        ln(mut s,a,0x703d36,d,h+1.0,d+dx,h+1.0,2.0)
+    }
+    ln(mut s,p,0x622e2b,-3.0,0.0,w+6.0,0.0,3.0)
+    brush(mut s,p,MILK,d,h-4.0,d+w,h-3.0,1.0,3.0)
+}
+fn roof(mut s:[u32],p:Pen,w:f64,i:u64) {
+    box(mut s,p,0xab4f36,-9.0,-13.0,w+18.0,22.0)
+    q(mut s,p,ROOF,-18.0,-12.0,w+15.0,-12.0,w-23.0,-56.0,38.0,-56.0)
+    for n in 0..23u64 {
+        let x=w*n.to_f64()/23.0
+        let l=lerp(x,0.52*w,0.26)
+        brush(mut s,p,0x913730,x-3.0,-9.0,l,-54.0,2.1,0.62)
+        ln(mut s,p,0xec8c4a,x,-13.0,l+4.0,-54.0,1.5)
+    }
+    ln(mut s,p,0xffba75,34.0,-56.0,w-20.0,-56.0,4.0)
+    rect(mut s,p,0xc46145,-14.0,-14.0,w+28.0,10.0,2.2)
+    let a=p.at(42.0+0.64*w*rnd(i+92u64),-44.0)
+    rect(mut s,a,0xc66849,-17.0,-41.0,34.0,48.0,2.0)
+    box(mut s,a,LIME,1.0,-41.0,14.0,45.0)
+    box(mut s,a,DARK,-22.0,-47.0,42.0,9.0)
+    box(mut s,a,0xf09a6c,-20.0,-48.0,40.0,4.0)
+    ln(mut s,a,INK,-36.0,-3.0,-36.0,-122.0,2.0)
+    for j in 0..3u64 {
+        let y= -107.0+j.to_f64()*14.0
+        ln(mut s,a,INK,-69.0,y,-13.0,y-2.0,1.3)
+    }
+}
+fn facade(mut s:[u32],p:Pen,key:u64,shops:bool) {
+    if p.fade(206.0,-394.0,548.0) {return}
+    let c=paint(key)
+    let a=if key%2u64==1u64 {LEAF} else {RED}
+    box(mut s,p,c,-1.0,-864.0,415.0,877.0)
+    q(mut s,p,mix(c,0x6d3f4f,0.17),-1.0,-841.0,141.0,-864.0,257.0,6.0,-1.0,6.0)
+    chips(mut s,p,over(0x753546,0.35),over(MILK,0.55),2.0,-838.0,410.0,722.0,125u64,key*317u64)
+    for j in 0..14u64 {
+        let i=key*639u64+4u64*j
+        let x=375.0*rnd(i)
+        let y= -840.0+803.0*rnd(i+2u64)
+        brush(mut s,p,mix(c,OX,0.24),x,y,x+38.0,y+1.0,5.0,2.0)
+        brush(mut s,p,mix(c,LIGHT,0.43),x+9.0,y-6.0,x+36.0,y-6.0,2.0,5.0)
+    }
+    let c2=mix(c,OX,0.58)
+    for j in 0..3u64 {
+        let y= -752.0+j.to_f64()*185.0
+        for k in 0..3u64 {
+            let x=73.0+132.0*k.to_f64()
+            sill(mut s,p.at(x,y),key*241u64+7u64*j+k)
+        }
+        box(mut s,p,c2,0.0,y+84.0,412.0,7.0)
+        box(mut s,p,mix(c,LIGHT,0.32),0.0,y+81.0,412.0,5.0)
+    }
+    box(mut s,p,0xac614c,-3.0,-56.0,421.0,60.0)
+    box(mut s,p,0xcd8b69,-3.0,-61.0,421.0,9.0)
+    box(mut s,p,c2,6.0,-866.0,11.0,857.0)
+    box(mut s,p,0xf2ab70,10.0,-866.0,4.0,849.0)
+    box(mut s,p,0x83635c,402.0,-853.0,9.0,848.0)
+    for j in 0..2u64 {
+        let h=p.at(107.0+j.to_f64()*199.0,-5.0)
+        o(mut s,h,0xffd499,0.0,-162.0,83.0,98.0)
+        box(mut s,h,0xffd499,-83.0,-161.0,166.0,166.0)
+        o(mut s,h,0x47313a,0.0,-169.0,71.0,80.0)
+        box(mut s,h,0x42313b,-71.0,-164.0,142.0,169.0)
+        let u=if key%3u64==2u64 {0x35716bu32} else {0x2c4852u32}
+        box(mut s,h,u,-63.0,-157.0,126.0,151.0)
+        tri(mut s,h,mix(u,0x6cbfc2,0.3),-62.0,2.0,62.0,-138.0,62.0,2.0)
+        box(mut s,h,0x73413a,-67.0,-179.0,134.0,14.0)
+        box(mut s,h,0xa06955,-3.0,-165.0,7.0,159.0)
+        for m in 0..3u64 {
+            brush(mut s,h,mix(u,MILK,0.37),-52.0+40.0*m.to_f64(),-155.0,-78.0+38.0*m.to_f64(),-49.0,5.0,0.6)
+        }
+        box(mut s,h,0x52343a,-73.0,-15.0,146.0,21.0)
+        box(mut s,h,0xed9a65,-78.0,-9.0,156.0,5.0)
+    }
+    if shops {
+        q(mut s,p,over(0x452737,0.53),-9.0,-237.0,405.0,-237.0,437.0,-58.0,67.0,-66.0)
+        awning(mut s,p.at(10.0,-277.0),392.0,76.0,-18.0,a,10u64)
+        for j in 0..3u64 {
+            let h=p.at(46.0+j.to_f64()*136.0,-30.0)
+            box(mut s,h,0x895044,-29.0,-13.0,63.0,44.0)
+            box(mut s,h,0xc48450,-31.0,-11.0,64.0,22.0)
+            flower(mut s,h.at(0.0,-15.0).zoom(1.33),j+key)
+        }
+    }
+    poly(mut s,p,over(0x302e45,0.29),[2.0,-864.0,412.0,-864.0,412.0,-787.0,149.0,-839.0,55.0,-681.0,63.0,2.0,0.0,3.0])
+    roof(mut s,p.at(0.0,-864.0),412.0,key)
+}
+fn wires(mut s:[u32],p:Pen,t:f64,key:u64,low:f64) {
+    let col=0x30313eu32
+    bow(mut s,p,col,3.0,-220.0,-21.0,496.0,low*1.7,1800.0,-43.0)
+    bow(mut s,p,col,1.5,-80.0,92.0,520.0,low*1.81,1840.0,-84.0)
+    for i in 0..25u64 {
+        let f=(i.to_f64()+0.7)/26.0
+        let x= -220.0*(1.0-f)*(1.0-f)+992.0*f*(1.0-f)+1800.0*f*f
+        let y= -21.0*(1.0-f)*(1.0-f)+3.4*low*f*(1.0-f)-43.0*f*f
+        let a=p.local(x,y,0.2*beat(t*0.8+f*5.0)+0.42,0.6+rnd(key+i))
+        let c=if i%3u64==1u64 {MILK} else {if i%3u64==0u64 {RED} else {JADE}}
+        tri(mut s,a,c,-20.0,4.0,18.0,-3.0,-6.0,56.0)
+        tri(mut s,a,mix(c,INK,0.22),-20.0,4.0,-12.0,7.0,-6.0,56.0)
+    }
+}
+fn arcade(mut s:[u32],p:Pen,travel:f64,y:f64,k:f64) {
+    let offset=travel/k
+    let id=(offset/412.0).floor()
+    for j in 0..12u64 {
+        let x=(j.to_f64()-3.0)*412.0-wrap(offset,412.0)
+        if x*k>2050.0 || x*k< -1000.0 {continue}
+        let key=wrap(id+j.to_f64(),47.0).to_u32_sat().to_u64()+1u64
+        if key%6u64==2u64 || key%6u64==1u64 {continue}
+        let a=p.at(x*k,y).scale(k,k*(0.6+0.63*rnd(key+10u64)))
+        facade(mut s,a,key,key%4u64!=2u64)
+    }
+}
+fn paving(mut s:[u32],p:Pen,travel:f64,h:f64) {
+    box(mut s,p,0xd9966b,-580.0,h,2800.0,1260.0)
+    box(mut s,p,0xf1bf82,-580.0,h,2800.0,61.0)
+    box(mut s,p,0x883f38,-580.0,h+57.0,2800.0,16.0)
+    box(mut s,p,0x682d31,-580.0,h+71.0,2800.0,7.0)
+    for j in 0..8u64 {
+        let f=j.to_f64()
+        let y=h+f*f*8.0
+        brush(mut s,p,0xb66d51,-390.0,y,2140.0,y+1.0,2.0,3.0)
+        for i in 0..17u64 {
+            let a=260.0+f*25.0
+            let x=(i.to_f64()-3.0)*a-wrap(travel+(j%2u64).to_f64()*137.0,a)
+            let z=(x-800.0)/14.0
+            let c=mix(0xc47552,0xf0ad74,rnd(wrap(i.to_f64()+f*3.0+((travel+(j%2u64).to_f64()*137.0)/a).floor(),9.0).to_u32_sat().to_u64()))
+            q(mut s,p,c,x+9.0,y+3.0,x+a-14.0,y+2.0,x+a+z-5.0,y+3.0+13.0*f,x+z+11.0,y+4.0+14.0*f)
+            brush(mut s,p,0xffc783,x,y+3.0,x+a-38.0,y+2.0,2.0+f,0.0)
+            ln(mut s,p,0x9c614e,x,y,x+z,y+14.0*f+8.0,1.2)
+        }
+    }
+    for i in 0..126u64 {
+        let j=i*3u64
+        let x=wrap(2210.0*rnd(j+5u64)-travel,2210.0)-220.0
+        let y=h+rnd(j+4u64)*460.0
+        brush(mut s,p,if i%2u64==1u64 {0xf3b77c} else {0xab5b46},x,y,x+19.0+12.0*rnd(j+3u64),y+1.0,0.5,1.0+4.0*rnd(j+2u64))
+    }
+}
+fn street(mut s:[u32],p:Pen,t:f64,travel:f64) {
+    seaside(mut s,p,t,378.0,-wrap(travel*0.019,470.0))
+    box(mut s,p,0xc97754,-412.0,597.0,2680.0,68.0)
+    box(mut s,p,0xffdca9,-412.0,584.0,2680.0,16.0)
+    box(mut s,p,0x8c4b43,-410.0,601.0,2680.0,14.0)
+    arcade(mut s,p,0.78*travel,665.0,0.76)
+    paving(mut s,p,travel,665.0)
+    // Cool shadows underneath the roofs, lifted a little by dusty air.
+    box(mut s,p,over(0xffd495,0.14),-250.0,-190.0,2100.0,857.0)
+    q(mut s,p,over(0x38415a,0.27),-360.0,651.0,1870.0,618.0,1930.0,711.0,-200.0,692.0)
+    wires(mut s,p.at(-wrap(travel*0.21,308.0),-110.0),t,342u64,231.0)
+}
+fn rush(mut s:[u32],p:Pen,t:f64,n:u64) {
+    for i in 0..n {
+        let y=928.0*rnd(i*4u64+143u64)-13.0
+        let x=wrap(2200.0*rnd(i*4u64+142u64)-t*(2501.0+1480.0*rnd(i*4u64+140u64)),2200.0)-532.0
+        let c=if i%2u64==0u64 {over(LIGHT,0.52)} else {over(BLUE,0.37)}
+        brush(mut s,p,c,x,y,x+95.0+rnd(i*4u64+141u64)*358.0,y-0.25,0.08,0.9+rnd(i+20u64)*2.1)
+    }
+}

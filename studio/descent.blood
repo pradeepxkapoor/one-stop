@@ -1,0 +1,144 @@
+namespace tram
+fn crate_front(mut s:[u32],p:Pen,t:f64,n:u64) {
+    rect(mut s,p,0x794330,-90.0,-137.0,178.0,137.0,3.0)
+    for i in 0..4u64 {
+        let y= -127.0+33.0*i.to_f64()
+        box(mut s,p,0xbd6536,-86.0,y,168.0,27.0)
+        ln(mut s,p,0xffac61,-84.0,y,84.0,y,3.0)
+        screw(mut s,p,56.0,y+13.0,5.0)
+    }
+    for i in 0..19u64 {
+        let j=i+n*27u64
+        fruit(mut s,p.local(-78.0+153.0*rnd(j+26u64),-172.0+46.0*rnd(j+18u64),5.0*rnd(j+3u64),0.85),j)
+    }
+
+}
+fn awnings(mut s:[u32],p:Pen,t:f64) {
+    let x=wrap(2140.0*t,2048.0)
+    let a=p.at(-x,0.0)
+    for j in 0..3u64 {
+        let b=a.at(2048.0*j.to_f64(),0.0)
+        post(mut s,b.at(306.0,779.0).zoom(0.66))
+        post(mut s,b.at(1396.0,779.0).zoom(0.66))
+        awning(mut s,b.at(192.0,-95.0),1290.0,156.0,-114.0,RED,12u64)
+        for k in 0..3u64 {
+            crate_front(mut s,b.local(352.0+438.0*k.to_f64(),1056.0,-0.07,1.07),t,k+1u64)
+        }
+    }
+}
+fn follow_cart(mut s:[u32],p:Pen,t:f64) {
+    let zoom=0.96+1.43*(1.0-ease(t,0.12,1.08))
+    let r=0.032*beat(1.6*t)+0.13
+    let b=p.local(766.0,470.0,r,zoom).at(-732.0,-481.0-196.0*(1.0-ease(t,0.12,1.08)))
+    let speed=1650.0*t+133.0
+    let kick=pulse(t,1.35,1.64,1.96)
+    street(mut s,b,t,speed)
+    // downhill wind strips the borrowed skirt away
+    let strip=ease(t,0.69,1.19)
+    let f=beat(6.0*t)
+    let a=b.local(706.0+98.0*beat(t*0.47),594.0+12.0*f-127.0*kick,-0.09*f-0.34*kick,1.16-0.14*t/3.0)
+    dust(mut s,b.local(537.0,764.0,0.0,1.62),cyc(t*2.0),23u64)
+    o(mut s,b,over(INK,0.49),706.0,800.0,367.0-111.0*kick,28.0)
+    ride(mut s,a,t,0.58+0.35*f,0.0,1.0-strip)
+    if t>0.86 && t<1.78 {
+        let g=ramp(t,0.86,1.78)
+        skirt(mut s,a.local(-77.0-1022.0*g,-191.0-283.0*arc(g),-5.0*g,1.1+1.3*g),t,0.92)
+    }
+    for j in 0..12u64 {
+        let h=cyc(t*1.32+rnd(574u64+j))
+        let l= -165.0-388.0*h-157.0*rnd(312u64+j)
+        fruit(mut s,a.local(l,48.0-249.0*arc(h)+127.0*h-155.0*rnd(j+32u64),5.0*h+j.to_f64(),1.38+0.36*rnd(j)),j)
+    }
+    rush(mut s,p,t*1.3,28u64)
+    awnings(mut s,p,t*1.12+0.38)
+}
+// Vanishing point projection for the cart-to-camera section. Each facade
+// is separately based at its perspective floor intercept.
+fn avenue(mut s:[u32],p:Pen,t:f64) {
+    sky(mut s,p,t,712.0)
+    let road=p.at(800.0,232.0)
+    for j in 0..15u64 {
+        let a=road.local(-650.0+107.0*j.to_f64(),32.0,0.0,0.26+0.25*rnd(j*13u64))
+        facade(mut s,a,j+451u64,true)
+    }
+    box(mut s,road,0xe8985f,-1660.0,-32.0,3400.0,1603.0)
+    for j in 0..44u64 {
+        let z=cyc(j.to_f64()/44.0-0.39*t)
+        let y=1268.0*z*z*z
+        box(mut s,road,0xfac181,-1730.0,y,3600.0,2.0+36.0*z*z)
+        brush(mut s,road,0xb26543,-1660.0,y-1.0,1611.0,y-1.0,1.0+12.0*z*z,3.0+10.0*z*z)
+    }
+    for j in 0..25u64 {
+        let x=j.to_f64()*251.0-3070.0
+        brush(mut s,road,0x975141,x*0.05,0.0,x,1166.0,0.21,5.0)
+    }
+    for j in 0..2u64 {
+        let u=if j==0u64 { -1.0 } else { 1.0 }
+        let a=road.scale(u,1.0)
+        tri(mut s,a,over(0x6f3642,0.35),109.0,-4.0,1565.0,407.0,1893.0,1142.0)
+        for i in 0..8u64 {
+            let z=cyc((i.to_f64()+0.13*j.to_f64())/8.0-t*0.241)
+            let d=1290.0*z*z*z
+            let k=0.31+0.00325*d
+            let h=a.at(123.0+1.22*d,d-24.0)
+            facade(mut s,h.scale(k*0.73,k).shear(0.0,0.56),i+33u64*j,true)
+            if i%2u64==1u64 {
+                let v=h.at(-39.0*k,-295.0*k).scale(k,k)
+                awning(mut s,v.at(-166.0,-13.0).shear(0.0,-0.25),346.0,128.0,125.0,if j==0u64 {RED} else {JADE},8u64)
+            }
+            if i%2u64==0u64 {
+                let g=h.at(-113.0*k,75.0*k).zoom(k*0.60).scale(-1.0,1.0)
+                guest(mut s,g,i+j*3u64,0.5+0.95*beat(t*0.5+rnd(i)))
+            }
+            crate_front(mut s,h.at(-98.0*k,65.0*k).zoom(0.78*k),t,i+3u64)
+        }
+    }
+    wires(mut s,p.at(0.0,-87.0),t,81u64,192.0)
+    bow(mut s,p,INK,3.0,-121.0,-151.0,810.0,201.0,1926.0,13.0)
+}
+fn steer_cart(mut s:[u32],p:Pen,t:f64) {
+    let q0=t*0.94
+    let f=beat(t*5.0)
+    let m=p.local(800.0,455.0,-0.12+0.17*beat(t*0.54),1.22).at(-800.0,-450.0)
+    avenue(mut s,m,t)
+    let a=ease(t,0.38,1.28)
+    let x=774.0+123.0*beat(q0*0.7)-151.0*beat(t*0.5)
+    let b=m.local(x,622.0+16.0*f,-0.18*beat(t*0.74),0.81+0.17*t)
+    o(mut s,m,over(WINE,0.48),x,819.0,327.0,29.0)
+    ride(mut s,b,t,0.5+0.4*f,a,0.0)
+    if t<0.39 {
+        broom(mut s,b.local(537.0,-257.0,-0.56,1.0))
+    }
+    for j in 0..12u64 {
+        let v=cyc(rnd(j+54u64)+t*0.74)
+        let h=if j%2u64==0u64 {1.0} else {-1.0}
+        fruit(mut s,b.local(h*(148.0+388.0*v),-68.0-317.0*arc(v)+341.0*v,12.0*v,2.5-1.9*v),j)
+    }
+    // impact streaks radiate from the point of flight
+    for j in 0..38u64 {
+        let v=p.at(807.0,360.0).rot(rnd(j+72u64)*TAU)
+        let g=cyc(rnd(j+39u64)-3.0*t)
+        brush(mut s,v,over(MILK,0.62),476.0+447.0*g,0.0,906.0+377.0*g,0.0,0.2,5.0)
+    }
+}
+fn cutaway(mut s:[u32],p:Pen,t:f64,n:u64) {
+    let hit=0.5
+    let u=pulse(t,0.29,hit,0.72)
+    let v=ease(t,0.01,0.32)-ease(t,0.73,1.15)
+    let k=if n==0u64 {1.12} else {1.42}
+    let a=p.local(800.0,462.0,-0.09+0.19*n.to_f64()+0.034*u,k+0.09*u).at(-800.0,-470.0)
+    inside(mut s,a,t,1800.0*t)
+    conductor(mut s,a.local(1033.0,357.0-u*13.0,0.14,1.38).scale(-1.0,1.0),t+0.6,0.1,-0.063)
+    let h=a.local(492.0+168.0*v,472.0,0.08,2.1)
+    let tk=h.at(31.0,14.0)
+    ticket(mut s,tk.zoom(2.1),t>=hit)
+    rod(mut s,h,INK,-541.0,72.0,-42.0,24.0,69.0)
+    rod(mut s,h,if n==0u64 {0x436676} else {0xf3a281},-541.0,72.0,-42.0,24.0,64.0)
+    mitt(mut s,h.at(-43.0,19.0).zoom(0.89))
+    punch(mut s,a.local(1339.0-242.0*v,555.0-25.0*v,PI,2.68).scale(1.0,-1.0),u)
+    spark(mut s,a.local(728.0,496.0,0.0,1.06),(t-0.46)*3.62,18u64,LIGHT)
+    if t>0.5 {
+        let g=2.0*(t-0.5)
+        o(mut s,a.local(723.0-80.0*g,495.0-178.0*arc(g)+266.0*g,7.0*g,1.0),HONEY,0.0,0.0,19.0,12.0+9.0*beat(3.0*g))
+    }
+}

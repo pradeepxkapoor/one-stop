@@ -1,0 +1,159 @@
+namespace tram
+
+// Measurements in drawing units. Front and back refer to camera depth.
+// Wrist and ankle targets drive two-link elbows and knees.
+struct Act {
+    fore:Toe=Toe{x:-46.0,y:243.0,r:0.0}
+    rear:Toe=Toe{x:60.0,y:241.0,r:0.0}
+    hand:Toe=Toe{x:-108.0,y:60.0,r:-0.10}
+    other:Toe=Toe{x:119.0,y:49.0,r:-0.25}
+    torso:f64=0.0
+    turn:f64=0.15
+    neck:f64=1.0
+    chin:f64=0.0
+    eye:f64=0.0
+    blink:f64=0.0
+    voice:f64=0.1
+    yaw:f64=0.24
+    wind:f64=0.0
+    spread:f64=0.6
+    pose:f64=0.4
+    elbow:f64= -1.0
+    second:f64=1.0
+    lost:bool=false
+    gone:bool=false
+    bare:bool=false
+    ticketed:bool=true
+    punched:bool=false
+    slip:f64=0.0
+    frock:f64=0.0
+    rock:f64=0.0
+}
+fn engine(mut s:[u32],p:Pen,t:f64,r:Act) {
+    let a=p.scale(1.0-r.turn*0.17,1.0)
+    rect(mut s,a,DARK,-20.0,-73.0,40.0,69.0,3.0)
+    spring(mut s,a,0.0,-8.0,52.0,38.0)
+    let wave=19.0*beat(2.7*t)*r.wind
+    bow(mut s,a,INK,3.5,-46.0,-82.0,-60.0,8.0+wave,23.0,-13.0)
+    bow(mut s,a,0xd55036,2.4,-36.0,-72.0,-43.0,9.0+wave,12.0,-6.0)
+    bow(mut s,a,INK,2.0,35.0,-60.0,53.0,-30.0,-16.0,-9.0)
+    bow(mut s,a,STEEL,4.0,26.0,-67.0,80.0,-15.0,0.0,-4.0)
+    sh(mut s,a,0xb45032,3.0,[-48.0,-11.0,-26.0,-22.0,23.0,-23.0,53.0,-12.0,40.0,19.0,15.0,29.0,-21.0,26.0,-43.0,14.0])
+    q(mut s,a,WINE,-46.0,-9.0,16.0,-3.0,13.0,24.0,-32.0,21.0)
+    screw(mut s,a,11.0,11.0,5.0)
+    ln(mut s,a,0xff9450,-27.0,-18.0,31.0,-19.0,2.5)
+    let x=21.0*r.turn
+    let v=a.at(0.0,-105.0)
+    // Deep scoop at base of the orange boiler jacket.
+    sh(mut s,v,0xf16a2d,3.5,[-86.0,-45.0,-72.0,-68.0,-39.0,-78.0,30.0,-76.0,64.0,-66.0,80.0,-52.0,77.0,6.0,69.0,44.0,43.0,65.0,28.0,53.0,5.0,51.0,-18.0,58.0,-34.0,74.0,-69.0,54.0,-80.0,33.0])
+    poly(mut s,v,0xac392e,[-84.0,-43.0,-70.0,-60.0,-55.0,-62.0,-49.0,8.0,-25.0,39.0,40.0,27.0,72.0,10.0,68.0,43.0,44.0,62.0,29.0,49.0,-3.0,50.0,-33.0,72.0,-68.0,53.0,-78.0,29.0])
+    poly(mut s,v,0xff953c,[-53.0,-63.0,3.0,-71.0,47.0,-66.0,64.0,-56.0,72.0,-25.0,53.0,13.0,-11.0,18.0,-33.0,2.0])
+    q(mut s,v,0xffb34c,-18.0,-62.0,20.0,-58.0,9.0,3.0,-21.0,10.0)
+    brush(mut s,v,0xffdb84,-55.0,-56.0,-4.0,-47.0,4.0,1.0)
+    ln(mut s,v,INK,-65.0,-49.0,-59.0,24.0,1.1)
+    bow(mut s,v,INK,3.5,-66.0,51.0,-19.0,20.0,57.0,35.0)
+    bow(mut s,v,0xe98849,2.1,-56.0,43.0,-15.0,17.0,51.0,30.0)
+    o(mut s,v,INK,x*0.35,-67.0,62.0,14.6)
+    o(mut s,v,0xfb9b45,x*0.35,-66.0,57.0,12.0)
+    o(mut s,v,DARK,x*0.4,-67.0,38.0,9.0)
+    o(mut s,v,INK,x*0.4,-67.0,32.0,7.0)
+    for j in 0..4u64 {
+        let u= -16.0+j.to_f64()*7.0
+        brush(mut s,v,MILK,u-9.0+x,11.0,u+4.0+x,-4.0,2.5,5.0)
+    }
+    chips(mut s,v,WINE,LIGHT,-50.0,-53.0,102.0,84.0,27u64,182u64)
+    hatch(mut s,v,INK,-47.0,40.0,21.0,13.0,5u64)
+    line(mut s,v,INK,1.1,[-27.0,-49.0,-26.0,-13.0,-31.0,-9.0,-28.0,10.0])
+    screw(mut s,v,-33.0,27.0,5.8)
+    screw(mut s,v,38.0,14.0,4.6)
+    screw(mut s,v,-49.0,-45.0,3.2)
+    ring(mut s,v,0xffb245,-38.0,-28.0,6.0,2.0)
+    dot(mut s,v,DARK,-39.0,-28.0,3.7)
+    for i in 0..3u64 {
+        ln(mut s,v,OX,11.0+i.to_f64()*6.0,36.0,8.0+i.to_f64()*6.0,43.0,3.0)
+    }
+    let tp=v.at(36.0+16.0*r.turn,-46.0)
+    if r.ticketed {
+        ticket(mut s,tp.rot(0.18+r.slip+0.09*r.wind*beat(3.0*t)).at(0.0,19.0),r.punched)
+    }
+    rect(mut s,tp,STEEL,-9.0,-4.0,20.0,7.0,2.0)
+    ln(mut s,tp,LIGHT,-7.0,-2.0,7.0,-2.0,1.0)
+}
+fn skirt(mut s:[u32],p:Pen,t:f64,amt:f64) {
+    let k=p.at(0.0,-69.0).scale(1.0,amt)
+    let a=beat(2.0*t)
+    sh(mut s,k,0xe45653,3.0,[-70.0,-63.0,-48.0,-83.0,-29.0,-15.0,32.0,-13.0,60.0,-81.0,78.0,-61.0,54.0,-28.0,51.0,-6.0,114.0,101.0,58.0,125.0,8.0,119.0,-69.0,136.0,-147.0,108.0,-203.0,112.0,-238.0,69.0,-143.0,70.0,-51.0,-9.0])
+    tri(mut s,k,0xa73643,-146.0,105.0,-42.0,1.0,-62.0,91.0)
+    tri(mut s,k,0xb33441,-25.0,9.0,3.0,116.0,-50.0,125.0)
+    line(mut s,k,LIGHT,9.0,[-224.0,77.0,-193.0,103.0,-144.0,95.0,-76.0,123.0,4.0,108.0,56.0,115.0,106.0,97.0])
+    rect(mut s,k,0xfdea9d,-56.0,-10.0,112.0,24.0,2.0)
+    for j in 0..9u64 {
+        let d=j.to_f64()
+        let y=if j%2u64==0u64 {82.0} else {46.0}
+        let f=k.local(-101.0+23.0*d,y+7.0*beat(0.3*d+t*1.5),a*0.4,1.0)
+        for i in 0..5u64 {
+            o(mut s,f.rot(i.to_f64()*TAU/5.0),MILK,0.0,7.0,5.0,7.0)
+        }
+        dot(mut s,f,HONEY,0.0,0.0,5.0)
+    }
+}
+fn bot(mut s:[u32],p:Pen,t:f64,r:Act) {
+    let a=p.rot(r.torso)
+    let d=38.0-21.0*r.turn
+    let u=85.0-57.0*r.turn
+    let rf=pt(-u,-135.0)
+    let rr=pt(u,-137.0)
+    leg(mut s,p,pt(d,-3.0),r.rear,false)
+    if !r.gone && !r.bare {arm(mut s,a,t,rr,r.other,false,r.pose,r.second)}
+    leg(mut s,p,pt(-d,2.0),r.fore,true)
+    engine(mut s,a,t,r)
+    if r.frock>0.025 {skirt(mut s,a,t,r.frock)}
+    let h=if r.lost {22.0+8.0*beat(4.0*t)} else {44.0*r.neck}
+    let neck=a.at(8.0*r.turn,-172.0).rot(r.rock)
+    spring(mut s,neck,0.0,2.0,h,39.0)
+    if !r.lost {
+        head(mut s,neck.at(0.0,-h-61.0).rot(r.chin),t,r.yaw,r.eye,r.blink,r.voice,r.wind)
+    }
+    if r.gone {joint(mut s,a,rr.x,rr.y,31.0,OX)}
+    if !r.bare {arm(mut s,a,t,rf,r.hand,true,r.spread,r.elbow)}
+}
+fn height_run(cycle:f64)->f64 {
+    272.0-13.0*beat((cycle-0.01)*2.0)
+}
+// Offset both feet by exactly half of the stride. During the contact
+// interval the foot moves backward at the forward speed of the chassis.
+fn step(c:f64)->Toe {
+    let b=cyc(c)
+    let y=height_run(c)-36.0
+    if b<0.32 {
+        let t=b/0.32
+        return foot(84.0-211.0*t,y-31.0*ease(t,0.5,1.0),-0.11+0.11*ease(t,0.0,0.25)+0.41*ease(t,0.5,1.0))
+    }
+    if b<0.57 {
+        let t=(b-0.32)/0.25
+        return foot(-127.0-49.0*t-34.0*arc(t),214.0-126.0*t-10.0*arc(t),0.41+0.85*t)
+    }
+    if b<0.79 {
+        let t=(b-0.57)/0.22
+        return foot(-176.0+230.0*ease(t,-0.08,1.12),88.0+36.0*t+22.0*arc(t),1.26-0.87*t)
+    }
+    let t=(b-0.79)/0.21
+    foot(54.0+30.0*t+87.0*arc(t),124.0+114.0*t-8.0*arc(t),0.39-0.50*t-0.56*arc(t))
+}
+fn pump(x:f64,f:f64,w:f64)->Toe {
+    let a=f*1.04-0.23
+    let b=a+1.43+0.14*w
+    foot(x+99.0*a.sin()+119.0*b.sin(),-135.0+99.0*a.cos()+119.0*b.cos(),-b)
+}
+fn run_pose(c:f64,lost:bool)->Act {
+    let f=beat(c-0.105)
+    let b=beat(2.0*c)
+    let w=beat(c-0.34)
+    Act{fore:step(c),rear:step(c+0.5),hand:pump(-38.83+8.55*f,f,w),other:pump(38.83-8.55*f,-f,-w),torso:0.26+0.051*b,turn:0.81+0.15*f,neck:1.0-0.17*b,chin:-0.23+0.05*b,eye:0.35,wind:1.14,yaw:0.88,voice:0.65,spread:0.14,pose:0.12,lost,second:-1.0,slip: -0.58+0.20*w}
+}
+fn toe_blend(a:Toe,b:Toe,t:f64)->Toe {
+    Toe{x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),r:lerp(a.r,b.r,t),k:lerp(a.k,b.k,t)}
+}
+fn run(mut s:[u32],p:Pen,t:f64,c:f64,lost:bool) {
+    bot(mut s,p.at(0.0,-height_run(c)),t,run_pose(c,lost))
+}

@@ -1,0 +1,127 @@
+namespace tram
+fn bridge(mut s:[u32],p:Pen,t:f64) {
+    // An arc is made of voussoirs so the bay can be seen through the piers.
+    for i in 0..10u64 {
+        let bx=(i.to_f64()-4.0)*492.0
+        let a=p.at(bx,0.0)
+        if a.fade(0.0,230.0,425.0) {continue}
+        box(mut s,a,0xffc27d,-246.0,29.0,494.0,41.0)
+        let n=26u64
+        for j in 0..n {
+            let l=PI*j.to_f64()/26.0
+            let r=PI*(j.to_f64()+1.03)/26.0
+            let x=180.0*l.cos()
+            let y=277.0-180.0*l.sin()
+            let u=180.0*r.cos()
+            let v=277.0-180.0*r.sin()
+            let c=if j<9u64 {0xa04d40u32} else {0xe59d5bu32}
+            q(mut s,a,0xf1a669,x,67.0,u,67.0,u,v,x,y)
+            q(mut s,a,0x763944,x,y,u,v,u+17.0,v+21.0,x+17.0,y+21.0)
+            q(mut s,a,mix(c,0xffd49e,0.32*rnd(j)),x,y,u,v,1.16*u,v*1.16-44.0,1.16*x,y*1.16-44.0)
+            ln(mut s,a,0x873e3c,x,y,x*1.16,y*1.16-44.0,1.2)
+        }
+        for j in 0..2u64 {
+            let b=a.scale(if j==0u64 {-1.0} else {1.0},1.0)
+            box(mut s,b,0xe29661,180.0,69.0,68.0,1415.0)
+            if j==0u64 {box(mut s,b,0x84403c,162.0,298.0,19.0,1194.0)}
+            tri(mut s,b,0xd87a48,202.0,84.0,246.0,84.0,245.0,411.0)
+            rect(mut s,b,0xf4b772,166.0,264.0,81.0,17.0,1.8)
+            box(mut s,b,0xa05039,168.0,280.0,81.0,13.0)
+        }
+        chips(mut s,a,0xc9673c,0xffdf90,182.0,97.0,56.0,333.0,40u64,112u64)
+        for j in 0..12u64 {
+            let x= -246.0+41.0*j.to_f64()
+            rect(mut s,a,0x874438,x,-62.0,5.0,86.0,1.3)
+        }
+        box(mut s,a,BLUE,-247.0,-66.0,495.0,6.0)
+    }
+    box(mut s,p,0x783335,-1700.0,-1.0,4900.0,25.0)
+    box(mut s,p,0xfebb70,-1700.0,9.0,4900.0,17.0)
+    box(mut s,p,0x70373b,-1700.0,21.0,4900.0,14.0)
+    for i in 0..6u64 {
+        let x=818.0*i.to_f64()-1190.0
+        ln(mut s,p,BLUE,x,-513.0,x,21.0,9.0)
+        box(mut s,p,INK,x-52.0,-507.0,118.0,8.0)
+        ln(mut s,p,INK,x,-416.0,x+52.0,-501.0,5.0)
+        let a=p.at(x,-499.0)
+        bow(mut s,a,INK,2.9,0.0,0.0,406.0,24.0,818.0,0.0)
+        ln(mut s,a,INK,0.0,11.0,818.0,11.0,3.8)
+    }
+    streetcar(mut s,p.at(-2081.0+t*1022.0,0.0).zoom(0.70),t,0.0)
+    for j in 0..14u64 {
+        let x=328.0*j.to_f64()-1680.0
+        box(mut s,p,BLUE,x,-50.0,7.0,51.0)
+    }
+    ln(mut s,p,BLUE,-1500.0,-53.0,2700.0,-53.0,5.0)
+}
+fn post(mut s:[u32],p:Pen) {
+    box(mut s,p,DARK,-17.0,-1298.0,34.0,1372.0)
+    box(mut s,p,0x75403d,-15.0,-1298.0,19.0,1372.0)
+    box(mut s,p,0xd58757,-14.0,-1298.0,4.0,1372.0)
+    rect(mut s,p,BLUE,-31.0,-148.0,62.0,234.0,4.0)
+    for i in 0..3u64 {
+        rect(mut s,p,0x89604b,-24.0,-841.0+239.0*i.to_f64(),48.0,20.0,3.0)
+    }
+}
+fn stop_clock(mut s:[u32],p:Pen,t:f64) {
+    box(mut s,p,0x7d433b,-10.0,5.0,23.0,524.0)
+    box(mut s,p,DARK,-10.0,5.0,13.0,524.0)
+    ring(mut s,p,FIRE,0.0,0.0,72.0,4.0)
+    ring(mut s,p,LIGHT,0.0,0.0,65.0,3.0)
+    for i in 0..12u64 {
+        let a=p.rot(i.to_f64()*PI/6.0)
+        ln(mut s,a,INK,0.0,48.0,0.0,57.0,3.0)
+    }
+    rod(mut s,p,INK,0.0,0.0,25.0,-23.0,6.0)
+    rod(mut s,p,INK,0.0,0.0,-5.0,-48.0,4.0)
+    rod(mut s,p,RED,0.0,0.0,49.0*beat(t.floor()/60.0),-49.0*(t.floor()/60.0*TAU).cos(),2.0)
+    dot(mut s,p,RUST,0.0,0.0,5.0)
+    rect(mut s,p,0xfdb745,-50.0,107.0,100.0,109.0,4.0)
+    rect(mut s,p,JADE,-43.0,114.0,86.0,95.0,2.0)
+    line(mut s,p,LIGHT,9.0,[-19.0,137.0,20.0,137.0,-11.0,184.0])
+    box(mut s,p,LIGHT,-15.0,160.0,31.0,5.0)
+}
+fn platform(mut s:[u32],p:Pen,t:f64) {
+    seaside(mut s,p,t,445.0,-183.0)
+    // Three elliptical concrete roofs on successive cantilevers.
+    for j in 0..4u64 {
+        let a=p.at(j.to_f64()*657.0-201.0,64.0)
+        q(mut s,a,0x97473a,0.0,0.0,615.0,22.0,420.0,120.0,-77.0,69.0)
+        q(mut s,a,0xfca577,43.0,60.0,162.0,77.0,121.0,682.0,17.0,682.0)
+        q(mut s,a,0xbb5b47,17.0,69.0,56.0,66.0,60.0,680.0,-8.0,680.0)
+        tri(mut s,a,0xfece93,113.0,104.0,413.0,87.0,112.0,224.0)
+        q(mut s,a,0xfbb987,-21.0,-16.0,642.0,-16.0,623.0,34.0,-33.0,33.0)
+        ln(mut s,a,0xffdf9e,-19.0,-15.0,641.0,-15.0,5.0)
+    }
+    box(mut s,p,ROOF,-300.0,649.0,2360.0,130.0)
+    box(mut s,p,LIME,-300.0,635.0,2360.0,18.0)
+    paving(mut s,p,0.0,719.0)
+    box(mut s,p,INK,-400.0,724.0,2400.0,12.0)
+    box(mut s,p,0xffcf7c,-400.0,753.0,2400.0,5.0)
+    box(mut s,p,OX,-400.0,761.0,2400.0,12.0)
+    for j in 0..22u64 {
+        let x=j.to_f64()*112.0-317.0
+        q(mut s,p,LIGHT,x,773.0,x+56.0,773.0,x+39.0,796.0,x-23.0,796.0)
+    }
+}
+fn establishing(mut s:[u32],p:Pen,t:f64) {
+    let x=t*54.0
+    let v=p.local(800.0,450.0,-0.036+0.011*t,1.04+0.069*t).at(-800.0,-450.0)
+    seaside(mut s,v,t,432.0,-64.0-x*0.14)
+    bridge(mut s,v.at(0.0,568.0),t)
+    // Near apartment blocks slide over the edge of the frame as the camera clears them.
+    let l=v.at(-245.0-x*2.0,1102.0).scale(0.86,1.24)
+    facade(mut s,l,27u64,true)
+    q(mut s,l,over(0x28314d,0.47),-30.0,-911.0,408.0,-861.0,424.0,31.0,-12.0,0.0)
+    let r=v.at(1340.0+x*2.0,1311.0).scale(1.3,1.19)
+    facade(mut s,r,34u64,true)
+    let b=v.at(-x*3.0,776.0+47.0*t)
+    box(mut s,b,0xa43e35,-500.0,0.0,3000.0,638.0)
+    for j in 0..4u64 {
+        roof(mut s,b.at(661.0*j.to_f64()-124.0,0.0),672.0,j+21u64)
+    }
+    bow(mut s,p,INK,5.0,-92.0,-180.0-x,474.0,360.0-x,1931.0,-197.0-x)
+    bow(mut s,p,INK,2.0,-50.0,-191.0-x,574.0,366.0-x,1941.0,-201.0-x)
+    let g=ramp(t,0.1,2.55)
+    gull(mut s,p.local(-240.0+2276.0*g-254.0*arc(g),256.0+331.0*g-92.0*arc(g),-0.12+0.26*beat(t*0.8),0.82+0.5*g+12.0*g*g*g*g*g*g),t*0.55,0.0)
+}

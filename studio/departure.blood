@@ -1,0 +1,107 @@
+namespace tram
+
+fn toast(mut s:[u32],p:Pen) {
+    sh(mut s,p,0xa94a25,3.0,[-35.0,-23.0,-42.0,-36.0,-39.0,-49.0,-21.0,-58.0,-3.0,-57.0,4.0,-46.0,14.0,-49.0,14.0,-40.0,23.0,-41.0,29.0,-35.0,39.0,-38.0,33.0,-19.0,36.0,37.0,-36.0,37.0])
+    poly(mut s,p,0xfdd892,[-30.0,-28.0,-36.0,-35.0,-35.0,-47.0,-18.0,-53.0,-6.0,-53.0,4.0,-40.0,9.0,-44.0,13.0,-35.0,21.0,-36.0,27.0,-29.0,25.0,-9.0,28.0,30.0,-29.0,29.0])
+    box(mut s,p,0xffb72e,-14.0,-20.0,22.0,18.0)
+    box(mut s,p,0xfff299,-15.0,-23.0,21.0,16.0)
+    chips(mut s,p,LIGHT,0xab582e,-22.0,-32.0,36.0,53.0,15u64,62u64)
+}
+fn sneakers(mut s:[u32],p:Pen,t:f64) {
+    let speed=t*3.0
+    let f=t*2.0
+    let a=p.local(710.0,686.0,-0.043-0.05*beat(t),3.43)
+    wash(mut s,p,0xf7bc79)
+    arcade(mut s,a,0.46*t*1320.0,-72.0,0.49)
+    paving(mut s,a,t*1320.0,-41.0)
+    scuff(mut s,a,f)
+    o(mut s,a,over(DARK,0.37),-13.0,5.0,206.0,11.0)
+    let b=a.at(0.0,-height_run(f))
+    leg(mut s,b,pt(20.0,0.0),step(f+0.5),false)
+    leg(mut s,b,pt(-20.0,0.0),step(f),true)
+    rush(mut s,p,speed,56u64)
+    for i in 0..2u64 {
+        let v=cyc(f+0.5*i.to_f64())
+        if v<0.17 {spark(mut s,a.at(52.0-v*660.0,1.0).scale(0.89,0.22),v*6.0,12u64,LIGHT)}
+    }
+}
+fn downhill(mut s:[u32],p:Pen,t:f64) {
+    let f=2.0*t
+    let mv=t*1274.0+201.0
+    let k=1.18-0.21*ease(t,0.0,0.58)
+    let r=p.local(800.0,462.0+7.0*beat(t*4.0),0.015+0.015*beat(t),k).at(-800.0,-444.0)
+    street(mut s,r,t,mv)
+    let x=564.0+126.0*t+39.0*beat(t*0.62)
+    let a=r.at(x,817.0)
+    scuff(mut s,a,f)
+    o(mut s,a,over(0x562537,0.44),-23.0,6.0,199.0-25.0*beat(2.0*f),19.0)
+    let b=a.at(0.0,-height_run(f))
+    let pose=run_pose(f,false)
+    let blink=pulse(t,0.3,0.36,0.45)
+    let go=ease(t,1.3,1.63)
+    let ax=toe_blend(pose.other,foot(187.0,-160.0,-1.38),go)
+    let act=Act{other:ax,blink,voice:0.22+0.54*go,yaw:0.89-0.58*pulse(t,0.65,0.92,1.23),eye:0.14-0.66*go,chin:-0.26-0.12*go,..pose}
+    toast(mut s,b.rot(act.torso).local(ax.x+30.0,ax.y-19.0,0.12+0.17*beat(t*2.0),0.94))
+    bot(mut s,b,t,act)
+    rush(mut s,p,t,17u64)
+    post(mut s,p.at(1682.0-2277.0*t,921.0))
+    stop_clock(mut s,p.at(4812.0-1757.0*t,225.0).zoom(1.16),t)
+}
+fn separation(mut s:[u32],p:Pen,t:f64) {
+    let dive=ease(t,0.12,0.74)
+    let doors=ease(t,0.8,1.085)
+    let pop=ease(t,1.25,1.41)
+    let snap=arc(ramp(t,1.245,1.51))
+    let follow=ease(t,1.35,2.13)
+    let dx=1015.0+183.0*ease(t,0.9,1.6)+823.0*follow
+    let px=517.0*dive-31.0-172.0*pop+26.0*beat(2.0*t)*(1.0-dive)
+    let bounce=beat(t*4.0)
+    let cy=571.0+11.0*bounce*(1.0-dive)+68.0*pop-38.0*snap
+    let cam=p.local(800.0,450.0,0.024*snap,1.0+0.19*dive-0.18*pop).at(-800.0,-450.0)
+    platform(mut s,cam,t)
+    let track=cam.local(dx,744.0,0.0,1.77).at(-156.0,0.0)
+    streetcar(mut s,track,t,1.0-doors)
+    let pose=run_pose(2.0*t,true)
+    let ta=0.23+0.26*dive-0.71*pop-0.36*snap
+    let v=cam.at(px,cy).zoom(1.064)
+    let arm_t=toe_blend(pose.other,foot(229.0,-158.0,-1.92),dive)
+    let b=toe_blend(arm_t,foot(217.0,-199.0,-2.33),pop)
+    let a=toe_blend(pose.hand,foot(178.0,-154.0,-1.89),dive)
+    let f=toe_blend(a,foot(-222.0,-218.0,2.02),pop)
+    let rear=toe_blend(pose.rear,foot(152.0,177.0,-0.3),dive)
+    let front=toe_blend(pose.fore,foot(-127.0,190.0,0.15),dive)
+    let r=Act{torso:ta,other:b,hand:f,pose:dive,spread:dive,fore:front,rear,..pose}
+    let base=v.rot(ta)
+    let head_x=lerp(px+75.0,dx,dive)+74.0*pop+9.0*doors
+    let head_y=lerp(cy-290.0,312.0,dive)-44.0*snap-35.0*pop
+    let j=base.position(5.0,-179.0)
+    let u=cam.position(head_x-52.0*dive,head_y+59.0-16.0*dive)
+    let len=dist(u,j)/p.k
+    let e=Pen{x:j.x,y:j.y,..p}.rot((u.y-j.y).atan2(u.x-j.x)+PI/2.0)
+    if t<1.288 {spring(mut s,e,0.0,0.0,len,37.0)}
+    o(mut s,cam,over(0x563244,0.44),px,847.0,207.0,23.0)
+    if t<0.72 {scuff(mut s,cam.at(px,846.0),2.0*t)}
+    let flight=(t-0.59).max(0.0)
+    toast(mut s,base.local(b.x+23.0-510.0*flight,b.y-13.0-518.0*flight+827.0*flight*flight,0.37-11.0*flight,1.0))
+    bot(mut s,v,t,r)
+    head(mut s,cam.local(head_x,head_y,0.15+0.26*dive+pop*5.92,1.09-0.26*doors),t,0.8-0.99*doors,-0.19,0.0,0.14+doors*0.84,0.6+0.5*dive)
+    if t>0.8 {
+        let glass=track.at(156.0,-63.0)
+        for i in 0..2u64 {
+            let a=glass.scale(if i==0u64 {-1.0} else {1.0},1.0).at(102.0*(1.0-doors),0.0).scale(doors,1.0)
+            box(mut s,a,over(0x7eb5b1,0.16),10.0,-314.0,76.0,183.0)
+            brush(mut s,a,over(MILK,0.43),22.0,-138.0,73.0,-302.0,0.6,6.0)
+            rect(mut s,a,0x93472c,0.0,-339.0,9.0,201.0,1.8)
+            rect(mut s,a,0xeca362,0.0,-227.0,101.0,7.0,1.8)
+        }
+    }
+    if t>0.91 && t<1.26 {alerts(mut s,cam.at(head_x+101.0,head_y-17.0).rot(-0.3),pulse(t,0.92,1.0,1.26))}
+    spark(mut s,cam.at(782.0,361.0).zoom(1.74),(t-1.23)/0.34,19u64,LIGHT)
+    bolts(mut s,cam.at(770.0,363.0),t-1.28)
+}
+fn departure(mut s:[u32],p:Pen,t:f64) {
+    if t<2.5 {establishing(mut s,p,t)}
+    else if t<3.5 {sneakers(mut s,p,t-2.5)}
+    else if t<5.5 {downhill(mut s,p,t-3.5)}
+    else {separation(mut s,p,t-5.5)}
+}

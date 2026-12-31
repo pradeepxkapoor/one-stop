@@ -1,0 +1,154 @@
+namespace tram
+// The dog sleeps through everything except a loaf of bread.
+fn baguette(mut s:[u32],p:Pen) {
+    rod(mut s,p,INK,0.0,0.0,0.0,-157.0,36.0)
+    rod(mut s,p,0xbf622d,0.0,0.0,0.0,-157.0,31.0)
+    rod(mut s,p,0xffb34d,-4.0,-2.0,-4.0,-157.0,21.0)
+    for j in 0..5u64 {
+        let y= -15.0-31.0*j.to_f64()
+        rod(mut s,p,0xffedb2,-10.0,y,8.0,y-15.0,6.0)
+    }
+}
+fn terrier(mut s:[u32],p:Pen,t:f64,awake:f64) {
+    let rise=(0.5+0.5*beat(t*0.77))*4.0
+    let h=p.at(-25.0,-3.0)
+    o(mut s,p,over(DARK,0.43),0.0,0.0,132.0,10.0)
+    bow(mut s,h,INK,13.0,-46.0,-41.0,-100.0,-61.0,-96.0,-88.0-6.0*beat(t))
+    bow(mut s,h,MILK,8.0,-47.0,-41.0,-98.0,-61.0,-96.0,-88.0-6.0*beat(t))
+    o(mut s,h,INK,0.0,-32.0,82.0,36.0+rise)
+    o(mut s,h,LIGHT,0.0,-32.0,79.0,33.0+rise)
+    o(mut s,h,0x513036,-35.0,-41.0,32.0,23.0+rise)
+    o(mut s,h,0x613536,-59.0,-39.0,12.0,20.0)
+    o(mut s,h,INK,-39.0,-23.0,35.0,24.0)
+    o(mut s,h,LIGHT,-37.0,-23.0,34.0,22.0)
+    rod(mut s,h,INK,-43.0,-7.0,0.0,-7.0,17.0)
+    rod(mut s,h,MILK,-43.0,-7.0,0.0,-7.0,12.0)
+    rod(mut s,p,INK,28.0,-7.0,99.0,-7.0,19.0)
+    rod(mut s,p,MILK,28.0,-7.0,99.0,-7.0,14.0)
+    let a=p.at(49.0,-37.0-36.0*awake).rot(-0.56*awake)
+    rect(mut s,a,FIRE,-33.0,-16.0,27.0,44.0,3.0)
+    ring(mut s,a,LIGHT,13.0,-3.0,34.0,3.0)
+    let b=a.at(-3.0,-31.0).rot(0.85*awake)
+    sh(mut s,b,0x58333a,2.5,[1.0,0.0,-19.0,-6.0,-40.0,3.0,-59.0,44.0,-42.0,56.0,-20.0,49.0,-4.0,32.0])
+    o(mut s,a,INK,40.0,9.0,35.0,20.0)
+    o(mut s,a,LIGHT,39.0,8.0,35.0,18.0)
+    o(mut s,a,INK,72.0,-1.0,12.0,11.0)
+    dot(mut s,a,MILK,76.0,-4.0,2.0)
+    if awake<0.24 {
+        bow(mut s,a,INK,3.0,13.0,-7.0,20.0,-1.0,27.0,-9.0)
+    } else {
+        o(mut s,a,INK,23.0,-12.0,6.0,8.0+4.0*awake)
+        dot(mut s,a,MILK,25.0,-15.0,2.0)
+    }
+    bow(mut s,a,INK,2.0,40.0,12.0,55.0,19.0,63.0,11.0)
+}
+fn scooter_wheel(mut s:[u32],p:Pen,t:f64) {
+    ring(mut s,p,0x30262c,0.0,0.0,60.0,3.0)
+    ring(mut s,p,0xffecb4,0.0,0.0,42.0,3.5)
+    ring(mut s,p,0xa3bfb5,0.0,0.0,27.0,3.0)
+    for j in 0..6u64 {
+        let a=p.rot(t*14.0+j.to_f64()*PI/3.0)
+        screw(mut s,a,0.0,17.0,3.8)
+    }
+    screw(mut s,p,0.0,0.0,9.0)
+}
+fn scooter(mut s:[u32],p:Pen,t:f64,terror:f64) {
+    o(mut s,p,over(WINE,0.37),0.0,1.0,314.0,22.0)
+    scooter_wheel(mut s,p.at(-149.0,-60.0),t)
+    scooter_wheel(mut s,p.at(182.0,-60.0),t)
+    let b=p.at(0.0,-59.0+5.0*beat(t*4.0))
+    let a=b.at(-83.0,-159.0).rot(-terror*0.31+0.041*beat(t*2.0))
+    // a very ample baker in white
+    rod(mut s,a,INK,61.0,19.0,135.0,57.0,78.0)
+    rod(mut s,a,BLUE,58.0,16.0,132.0,54.0,71.0)
+    rod(mut s,a,INK,135.0,48.0,118.0,145.0,54.0)
+    rod(mut s,a,BLUE,135.0,47.0,118.0,144.0,45.0)
+    o(mut s,a,INK,142.0,156.0,49.0,17.0)
+    o(mut s,a,INK,12.0,-89.0,122.0,129.0)
+    o(mut s,a,LIGHT,11.0,-89.0,118.0,126.0)
+    o(mut s,a,0xe3b482,-38.0,-71.0,52.0,94.0)
+    let head_pose=a.at(31.0,-213.0).rot(terror*0.23)
+    ring(mut s,head_pose,SKIN,0.0,0.0,66.0,3.0)
+    o(mut s,head_pose,NOS,-14.0,9.0,46.0,36.0)
+    o(mut s,head_pose,SKIN,-1.0,0.0,47.0,37.0)
+    o(mut s,head_pose,0x53303a,-35.0,-21.0,34.0,35.0)
+    ring(mut s,head_pose,SKIN,-20.0,-9.0,14.0,2.0)
+    o(mut s,head_pose,INK,29.0,-19.0,13.0,10.0+13.0*terror)
+    o(mut s,head_pose,LIGHT,29.0,-19.0,11.0,9.0+10.0*terror)
+    dot(mut s,head_pose,INK,34.0,-19.0,4.0)
+    o(mut s,head_pose,INK,30.0,33.0,12.0,6.0+11.0*terror)
+    moustache(mut s,head_pose.at(47.0,9.0).zoom(0.46),terror)
+    o(mut s,head_pose,INK,67.0,2.0,29.0,18.0)
+    o(mut s,head_pose,CHIC,67.0,0.0,29.0,16.0)
+    let hat=head_pose.at(-6.0,-46.0).rot(-0.11-0.36*terror)
+    rect(mut s,hat,MILK,-60.0,-54.0,119.0,55.0,3.0)
+    for j in 0..3u64 {
+        let x= -41.0+j.to_f64()*41.0
+        ring(mut s,hat,LIGHT,x,-58.0,39.0,2.6)
+    }
+    box(mut s,hat,LIGHT,-56.0,-78.0,112.0,59.0)
+    ln(mut s,hat,0xd38b5d,-56.0,-13.0,58.0,-13.0,3.0)
+    for j in 0..4u64 { dot(mut s,a,INK,84.0,-119.0+33.0*j.to_f64(),5.0) }
+    rect(mut s,b,0x5e3030,-208.0,-163.0,232.0,38.0,7.0)
+    sh(mut s,b,0x64ae8d,4.0,[-253.0,-8.0,-231.0,-97.0,-185.0,-133.0,-99.0,-143.0,-35.0,-116.0,-5.0,-11.0,84.0,-6.0,132.0,-119.0,211.0,-124.0,194.0,-44.0,128.0,24.0,-54.0,28.0,-81.0,-12.0])
+    poly(mut s,b,0x276362,[-251.0,-10.0,-143.0,-54.0,-54.0,-25.0,-14.0,-2.0,104.0,4.0,82.0,20.0,-47.0,23.0,-69.0,-18.0])
+    o(mut s,b,BLUE,-129.0,-57.0,96.0,56.0)
+    o(mut s,b,0x99c9a1,-129.0,-59.0,94.0,54.0)
+    o(mut s,b,0x77b69b,-131.0,-52.0,88.0,45.0)
+    for j in 0..4u64 {ln(mut s,b,LEAF,-193.0,-78.0+11.0*j.to_f64(),-121.0,-74.0+11.0*j.to_f64(),4.0)}
+    brush(mut s,b,LIGHT,-191.0,-93.0,-121.0,-110.0,4.0,1.0)
+    let fork=b.at(180.0,0.0).rot(-0.27*terror)
+    rod(mut s,fork,INK,0.0,0.0,-27.0,-247.0,24.0)
+    rod(mut s,fork,0x97b3a3,0.0,0.0,-27.0,-247.0,17.0)
+    sh(mut s,fork,0x8dc594,4.0,[-61.0,-68.0,-73.0,-234.0,-35.0,-251.0,7.0,-219.0,21.0,-92.0,1.0,-32.0])
+    o(mut s,fork,INK,2.0,-233.0,41.0,31.0)
+    o(mut s,fork,0x94b691,1.0,-234.0,38.0,27.0)
+    o(mut s,fork,LIGHT,28.0,-234.0,12.0,22.0)
+    line(mut s,fork,INK,10.0,[-18.0,-234.0,-74.0,-265.0,-98.0,-265.0])
+    rod(mut s,fork,INK,0.0,-246.0,-3.0,-301.0,5.0)
+    ring(mut s,fork,MILK,-3.0,-305.0,18.0,3.0)
+    bow(mut s,b,INK,19.0,111.0,-43.0,171.0,-118.0,253.0,-39.0)
+    bow(mut s,b,0x6caa8e,13.0,111.0,-43.0,171.0,-118.0,253.0,-39.0)
+    rod(mut s,b,INK,-103.0,-283.0,83.0,-263.0,46.0)
+    rod(mut s,b,MILK,-103.0,-283.0,82.0,-263.0,40.0)
+    ring(mut s,b,SKIN,91.0,-264.0,23.0,3.0)
+    for i in 0..3u64 {
+        let k=i.to_f64()
+        baguette(mut s,b.local(-224.0-k*21.0,-174.0-50.0*terror*(1.0+k),-0.26-k*0.18-terror*0.18,1.0))
+    }
+    rect(mut s,b,0xb66636,-321.0,-224.0,135.0,114.0,5.0)
+    for i in 0..5u64 {box(mut s,b,0xf1ac54,-319.0,-220.0+21.0*i.to_f64(),130.0,7.0)}
+    for i in 0..4u64 {box(mut s,b,0x935331,-309.0+33.0*i.to_f64(),-222.0,5.0,108.0)}
+    alerts(mut s,head_pose.at(100.0,-58.0).rot(-0.6),terror)
+}
+fn bakery(mut s:[u32],p:Pen,t:f64) {
+    let v=pulse(t,0.26,0.49,1.09)
+    let u=arc(ramp(t,1.09,2.02))
+    let cam=p.local(800.0,447.0+11.0*beat(t*4.0),-0.047*v+0.061*u,1.12-0.1*u).at(-804.0,-448.0)
+    street(mut s,cam,t,2011.0+1041.0*t)
+    let x=554.0+116.0*t+35.0*beat(t)
+    let f=t*2.0
+    let a=cam.local(x,775.0,0.0,0.79)
+    let e=run_pose(f,true)
+    let r=Act{fore:toe_blend(e.fore,foot(205.0,51.0,-0.96),u),rear:toe_blend(e.rear,foot(-181.0,83.0,1.4),u),hand:toe_blend(e.hand,foot(-186.0,-251.0,2.83),v+u),other:toe_blend(e.other,foot(252.0,-175.0,-2.1),u),spread:v+u,pose:u,torso:0.32+0.81*v-0.38*u,..e}
+    o(mut s,a,over(DARK,0.37),-23.0,2.0,191.0-70.0*u,17.0)
+    if u<0.28 {scuff(mut s,a,f)}
+    let dog=cam.at(2391.0-1041.0*t,790.0).zoom(1.23)
+    terrier(mut s,dog,t,ease(t,1.45,1.78))
+    bot(mut s,a.at(0.0,-height_run(f)-289.0*u+87.0*v),t,r)
+    // Passing nearly in contact with the lens.
+    let bike=cam.at(2020.0-2081.0*t+145.0*v,854.0).scale(-1.17,1.17)
+    dust(mut s,bike.at(-100.0,0.0),cyc(t*2.0),6u64)
+    scooter(mut s,bike,t,pulse(t,0.08,0.51,0.92))
+    let loose=(t-0.45).max(0.0)
+    if t>0.45 {
+        let g=ease(t,1.58,1.76)
+        let bx=lerp(1398.0-527.0*loose,2391.0-1041.0*t+59.0,g)
+        let by=lerp(463.0-678.0*loose+661.0*loose*loose,680.0+4.0*beat(t*3.0),g)
+        let angle=lerp(0.61+7.0*loose,7.93+0.05*beat(t*4.0),g)
+        baguette(mut s,cam.local(bx,by,angle,1.21))
+        if t>1.68 {dot(mut s,cam,INK,bx+69.0,by-18.0,10.0)}
+        spark(mut s,cam.local(bx+65.0,by,0.0,0.62),(t-1.7)*4.0,12u64,LIGHT)
+    }
+    rush(mut s,p,t,21u64)
+}

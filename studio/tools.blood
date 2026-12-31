@@ -1,0 +1,246 @@
+namespace tram
+
+// Screen coordinates in composition units (1600 by 900). The final image is
+// supersampled. Local frames carry the complete affine transform and trim.
+struct Pen {
+    a:f64, b:f64, c:f64, d:f64, x:f64, y:f64, k:f64
+    w:u64, h:u64
+}
+@derive(Copy)
+struct Pt { x:f64, y:f64 }
+fn pt(x:f64,y:f64)->Pt { Pt{x,y} }
+fn root_pen(w:u64,h:u64)->Pen {
+    let k=w.to_f64()/1600.0
+    Pen{a:k,b:0.0,c:0.0,d:k,x:0.0,y:0.0,k,w,h}
+}
+fn Pen.at(p:Pen,x:f64,y:f64)->Pen {
+    Pen{x:p.x+p.a*x+p.c*y,y:p.y+p.b*x+p.d*y,..p}
+}
+fn Pen.position(p:Pen,x:f64,y:f64)->Pt {
+    pt(p.x+p.a*x+p.c*y,p.y+p.b*x+p.d*y)
+}
+fn Pen.rot(p:Pen,angle:f64)->Pen {
+    let (s,c)=angle.sin_cos()
+    Pen{a:p.a*c+p.c*s,b:p.b*c+p.d*s,c:p.c*c-p.a*s,d:p.d*c-p.b*s,..p}
+}
+fn Pen.zoom(p:Pen,k:f64)->Pen {
+    Pen{a:p.a*k,b:p.b*k,c:p.c*k,d:p.d*k,k:p.k*k.abs(),..p}
+}
+fn Pen.scale(p:Pen,x:f64,y:f64)->Pen {
+    Pen{a:p.a*x,b:p.b*x,c:p.c*y,d:p.d*y,k:p.k*(x*y).abs().sqrt(),..p}
+}
+fn Pen.shear(p:Pen,x:f64,y:f64)->Pen {
+    Pen{a:p.a+p.c*y,b:p.b+p.d*y,c:p.c+p.a*x,d:p.d+p.b*x,..p}
+}
+fn Pen.local(p:Pen,x:f64,y:f64,angle:f64,k:f64)->Pen {
+    p.at(x,y).rot(angle).zoom(k)
+}
+fn Pen.fade(p:Pen,x:f64,y:f64,r:f64)->bool {
+    let v=p.position(x,y)
+    let d=p.k*r
+    v.x < -d || v.x>p.w.to_f64()+d || v.y < -d || v.y>p.h.to_f64()+d
+}
+fn Pen.on(p:Pen,a:Pt,b:Pt)->Pen {
+    p.at(a.x,a.y).rot((b.y-a.y).atan2(b.x-a.x))
+}
+fn dist(a:Pt,b:Pt)->f64 { ((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)).sqrt() }
+const PI:f64 = 3.141592653589793
+const TAU:f64 = 6.283185307179586
+const INK:u32=0x1c1c29
+const BLUE:u32=0x203847
+const MILK:u32=0xffedcb
+const LIGHT:u32=0xfff7de
+const HONEY:u32=0xffc24c
+const RED:u32=0xe7422b
+const JADE:u32=0x186568
+const ORANGE:u32=0xff752d
+const SKY:u32=0x71c7cf
+const PINK:u32=0xf29179
+const SOLE:u32=0xe6c194
+const OX:u32=0x7c3132
+fn sat(x:f64)->f64 { x.max(0.0).min(1.0) }
+fn ramp(t:f64,a:f64,b:f64)->f64 { sat((t-a)/(b-a)) }
+fn ease(t:f64,a:f64,b:f64)->f64 {
+    let v=ramp(t,a,b)
+    v*v*(3.0-2.0*v)
+}
+fn pulse(t:f64,a:f64,b:f64,c:f64)->f64 { ease(t,a,b)*(1.0-ease(t,b,c)) }
+fn lerp(a:f64,b:f64,x:f64)->f64 { a+(b-a)*x }
+fn arc(q:f64)->f64 { 4.0*q*(1.0-q) }
+fn cyc(t:f64)->f64 { t-t.floor() }
+fn wrap(t:f64,m:f64)->f64 { m*cyc(t/m) }
+fn beat(t:f64)->f64 { (t*TAU).sin() }
+fn damp(t:f64,speed:f64)->f64 { if t<0.0 {0.0} else {(-speed*t).exp()} }
+@overflow(wrap)
+fn scramble(a:u32)->u32 {
+    let n=(a ^ (a>>16))*0x7feb352du32
+    n=(n ^ (n>>15))*0x846ca68bu32
+    n ^ (n>>16)
+}
+fn rnd(i:u64)->f64 { scramble(i.to_u32()).to_f64()/4294967296.0 }
+fn mix(c:u32,d:u32,x:f64)->u32 {
+    let a=(sat(x)*256.0).to_u32_sat()
+    let b=256u32-a
+    let rb=(((c&0xff00ff)*b+(d&0xff00ff)*a)>>8)&0xff00ff
+    rb|((((c&0xff00)*b+(d&0xff00)*a)>>8)&0xff00)
+}
+fn over(c:u32,alpha:f64)->u32 { (c&0xffffff)|(((1.0-sat(alpha))*255.0).to_u32_sat()<<24) }
+fn span(mut s:[u32],p:Pen,c:u32,y:u64,left:f64,right:f64) {
+    let i=(left+0.5).min(p.w.to_f64()).to_u32_sat().to_u64()
+    let j=(right+0.5).min(p.w.to_f64()).to_u32_sat().to_u64()
+    if i>=j {return}
+    let k=y*p.w
+    let a=c>>24
+    if a==0 {
+        for x in k+i..k+j { s[x]=c }
+    } else {
+        let b=256-a
+        let rb=(c&0xff00ff)*b
+        let g=(c&0xff00)*b
+        for x in k+i..k+j {
+            let d=s[x]
+            s[x]=((((d&0xff00ff)*a+rb)>>8)&0xff00ff)|((((d&0xff00)*a+g)>>8)&0xff00)
+        }
+    }
+}
+
+// Analytic affine ellipse using the conditional x centre and half width for each scanline.
+fn o(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,rx:f64,ry:f64) {
+    let v=p.position(x,y)
+    let a=p.a*rx
+    let b=p.b*rx
+    let d=p.d*ry
+    let e=p.c*ry
+    let rr=b*b+d*d
+    let h=rr.sqrt()
+    if h<0.0001 || v.y < -h || v.y>p.h.to_f64()+h || v.x < -a.abs()-e.abs() || v.x>p.w.to_f64()+a.abs()+e.abs() {return}
+    let f=(a*b+e*d)/rr
+    let g=(a*d-b*e).abs()/rr
+    let y0=(v.y-h+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
+    let y1=(v.y+h+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
+    for j in y0..y1 {
+        let l=j.to_f64()+0.5-v.y
+        let dx=(rr-l*l).max(0.0).sqrt()*g
+        let cx=v.x+l*f
+        span(mut s,p,c,j,cx-dx,cx+dx)
+    }
+}
+fn dot(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,r:f64) {o(mut s,p,c,x,y,r,r)}
+fn ring(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,r:f64,t:f64) {
+    dot(mut s,p,INK,x,y,r+t*0.5)
+    dot(mut s,p,c,x,y,(r-t*0.5).max(0.0))
+}
+fn poly(mut s:[u32],p:Pen,c:u32,v:[f64]) {
+    let n=v.len()/2
+    if n<3 || n>64 {return}
+    let vx=[0.0f64;64]
+    let vy=[0.0f64;64]
+    let low=p.h.to_f64()
+    let high=0.0f64
+    let l=p.w.to_f64()
+    let r=0.0f64
+    for i in 0..n {
+        let a=p.position(v[i*2],v[i*2+1])
+        vx[i]=a.x
+        vy[i]=a.y
+        low=low.min(a.y)
+        high=high.max(a.y)
+        l=l.min(a.x)
+        r=r.max(a.x)
+    }
+    if l>=r || low>=high {return}
+    let xx=[0.0f64;64]
+    let top=(low+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
+    let bot=(high+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
+    for y in top..bot {
+        let h=y.to_f64()+0.5
+        let m=0u64
+        let j=n-1
+        for i in 0..n {
+            if (vy[j]<h)!=(vy[i]<h) {
+                let a=vx[i]+(h-vy[i])*(vx[j]-vx[i])/(vy[j]-vy[i])
+                let k=m
+                while k>0 && xx[k-1]>a {
+                    xx[k]=xx[k-1]
+                    k=k-1
+                }
+                xx[k]=a
+                m=m+1
+            }
+            j=i
+        }
+        for i in 0..m/2 {
+            span(mut s,p,c,y,xx[2*i],xx[2*i+1])
+        }
+    }
+}
+fn q(mut s:[u32],p:Pen,c:u32,a:f64,b:f64,d:f64,e:f64,f:f64,g:f64,h:f64,i:f64) {
+    poly(mut s,p,c,[a,b,d,e,f,g,h,i])
+}
+fn tri(mut s:[u32],p:Pen,c:u32,a:f64,b:f64,d:f64,e:f64,f:f64,g:f64) {
+    poly(mut s,p,c,[a,b,d,e,f,g])
+}
+fn box(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,w:f64,h:f64) {
+    if p.c==0.0 && p.b==0.0 {
+        let a=p.position(x,y)
+        let b=p.position(x+w,y+h)
+        let t=(a.y.min(b.y)+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
+        let e=(a.y.max(b.y)+0.5).min(p.h.to_f64()).to_u32_sat().to_u64()
+        for j in t..e {span(mut s,p,c,j,a.x.min(b.x),a.x.max(b.x))}
+    } else {
+        q(mut s,p,c,x,y,x+w,y,x+w,y+h,x,y+h)
+    }
+}
+fn rect(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,w:f64,h:f64,t:f64) {
+    box(mut s,p,INK,x-t*0.5,y-t*0.5,w+t,h+t)
+    box(mut s,p,c,x+t*0.5,y+t*0.5,w-t,h-t)
+}
+fn brush(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,u:f64,v:f64,w:f64,z:f64) {
+    let a=u-x
+    let b=v-y
+    let l=0.5/(a*a+b*b+0.00001).sqrt()
+    let dx=b*l
+    let dy=-a*l
+    q(mut s,p,c,x+dx*w,y+dy*w,u+dx*z,v+dy*z,u-dx*z,v-dy*z,x-dx*w,y-dy*w)
+}
+fn ln(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,u:f64,v:f64,w:f64) {
+    brush(mut s,p,c,x,y,u,v,w,w)
+}
+fn rod(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,u:f64,v:f64,w:f64) {
+    ln(mut s,p,c,x,y,u,v,w)
+    dot(mut s,p,c,x,y,w*0.5)
+    dot(mut s,p,c,u,v,w*0.5)
+}
+fn line(mut s:[u32],p:Pen,c:u32,w:f64,v:[f64]) {
+    for j in 1..v.len()/2 {
+        let i=2*j
+        rod(mut s,p,c,v[i-2],v[i-1],v[i],v[i+1],w)
+    }
+}
+fn sh(mut s:[u32],p:Pen,c:u32,w:f64,v:[f64]) {
+    poly(mut s,p,c,v)
+    line(mut s,p,INK,w,v)
+    let n=v.len()
+    ln(mut s,p,INK,v[n-2],v[n-1],v[0],v[1],w)
+}
+fn bow(mut s:[u32],p:Pen,c:u32,w:f64,x:f64,y:f64,bx:f64,by:f64,ex:f64,ey:f64) {
+    let n=((dist(pt(x,y),pt(bx,by))+dist(pt(bx,by),pt(ex,ey)))*p.k*0.04).max(4.0).min(30.0).to_u32_sat().to_u64()
+    let xx=x
+    let yy=y
+    for j in 1..=n {
+        let t=j.to_f64()/n.to_f64()
+        let k=1.0-t
+        let u=x*k*k+bx*2.0*k*t+ex*t*t
+        let v=y*k*k+by*2.0*k*t+ey*t*t
+        rod(mut s,p,c,xx,yy,u,v,w)
+        xx=u
+        yy=v
+    }
+}
+fn gradient(mut s:[u32],p:Pen,c:u32,d:u32,y:f64,h:f64) {
+    let count=(h*p.k/3.0).max(3.0).min(300.0).to_u32_sat().to_u64()
+    let dh=h/count.to_f64()
+    for i in 0..count {
+        box(mut s,p,mix(c,d,i.to_f64()/count.to_f64()),-500.0,y+i.to_f64()*dh,2600.0,dh+0.06)
+    }
+}

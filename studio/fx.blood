@@ -1,0 +1,123 @@
+namespace tram
+
+fn spark(mut s:[u32],p:Pen,t:f64,n:u64,c:u32) {
+    if t<0.0 || t>1.0 {return}
+    for j in 0..n {
+        let r=j.to_f64()/n.to_f64()*TAU
+        let a=p.rot(r+rnd(j+307u64)*0.34)
+        let l=25.0+133.0*rnd(j+16u64)
+        let z=(1.0-t)*13.0+3.0
+        tri(mut s,a,c,t*t*l,-z,l*(0.54+0.46*t),0.0,t*t*l,z*0.4)
+        if j%2u64==1u64 {dot(mut s,a,c,l*(0.9+t),0.0,6.0*(1.0-t))}
+    }
+}
+fn alerts(mut s:[u32],p:Pen,f:f64) {
+    if f<=0.005 {return}
+    for i in 0..3u64 {
+        let a=p.rot((i.to_f64()-1.0)*0.57).zoom(f)
+        brush(mut s,a,INK,15.0,0.0,70.0,0.0,3.0,12.0)
+        brush(mut s,a,HONEY,18.0,-2.0,65.0,-2.0,0.7,4.0)
+    }
+}
+fn dust(mut s:[u32],p:Pen,f:f64,seed:u64) {
+    if f<0.0 || f>=1.0 {return}
+    for j in 0..13u64 {
+        let i=seed*29u64+j*4u64
+        let x= -f*(32.0+176.0*rnd(i))
+        let y= -f*(6.0+99.0*rnd(i+2u64))
+        let r=arc(f)*(11.0+24.0*rnd(i+1u64))
+        let a=p.at(x,y)
+        o(mut s,a,0xc47855,0.0,0.0,r*1.36,r*0.85)
+        o(mut s,a,0xf7cb92,0.0,-3.0,r*1.29,r)
+        o(mut s,a,0xffedbd,4.0,-r*0.52,r*0.84,r*0.53)
+        let u=a.rot(4.0*f+j.to_f64())
+        brush(mut s,u,0x5e3132,-22.0-f*62.0,13.0,-18.0-f*62.0,17.0,0.0,7.0*(1.0-f))
+    }
+    let a=p.at(-202.0*f,-116.0*f).zoom(arc(f))
+    bow(mut s,a,OX,2.0,-52.0,17.0,-28.0,-36.0,11.0,-8.0)
+    brush(mut s,a,LIGHT,-59.0,67.0,94.0,92.0,2.0,13.0)
+}
+fn scuff(mut s:[u32],p:Pen,c:f64) {
+    for i in 0..3u64 {
+        let f=cyc((2.0*c+i.to_f64())/3.0)
+        dust(mut s,p.local(62.0-f*988.0,-5.0,0.0,0.75),f,i)
+    }
+}
+fn bolts(mut s:[u32],p:Pen,t:f64) {
+    if t<0.0 || t>1.25 {return}
+    for i in 0..11u64 {
+        let j=i*23u64
+        let x=t*(rnd(j+61u64)-0.5)*861.0
+        let y=t*t*926.0-t*(121.0+606.0*rnd(j+1u64))
+        let a=p.local(x,y,t*(j.to_f64()/8.0+6.0),0.71+1.04*rnd(j+13u64))
+        if i%2u64==0u64 {
+            sh(mut s,a,RIM,1.8,[-10.0,0.0,-5.0,-9.0,5.0,-9.0,10.0,0.0,5.0,9.0,-5.0,9.0])
+            dot(mut s,a,DARK,0.0,0.0,4.0)
+        } else {
+            rect(mut s,a,STEEL,-3.0,-10.0,6.0,19.0,1.5)
+            rect(mut s,a,RIM,-8.0,-12.0,16.0,7.0,2.0)
+            hatch(mut s,a,INK,-2.0,-2.0,4.0,9.0,3u64)
+        }
+    }
+}
+fn fruit(mut s:[u32],p:Pen,key:u64) {
+    if p.fade(0.0,0.0,31.0) {return}
+    let col=if key%2u64==0u64 {0xeb4c17u32} else {0xf26919u32}
+    o(mut s,p,0x66272a,0.0,0.0,20.5,20.0)
+    o(mut s,p,col,0.0,0.0,19.4,18.9)
+    o(mut s,p,0xff8a19,-2.0,-4.0,16.0,14.0)
+    o(mut s,p,0xffae31,-5.0,-7.0,12.0,9.0)
+    bow(mut s,p,MILK,1.9,-14.0,-9.0,-13.0,-14.0,-8.0,-14.0)
+    if key%3u64!=1u64 {
+        ln(mut s,p,INK,0.0,-17.0,3.0,-24.0,2.0)
+        sh(mut s,p,JADE,1.0,[2.0,-19.0,9.0,-27.0,17.0,-29.0,26.0,-25.0,17.0,-19.0,10.0,-18.0])
+        ln(mut s,p,0x6cbd87,6.0,-21.0,17.0,-25.0,1.5)
+    }
+    for i in 0..6u64 {
+        dot(mut s,p,0xb33520,12.0*rnd(key+i+2u64)-2.0,4.0+9.0*rnd(key+i),0.85)
+    }
+}
+fn orange_rain(mut s:[u32],p:Pen,t:f64,n:u64,far:bool) {
+    for i in 0..n {
+        let j=i*13u64+if far {79u64} else {396u64}
+        let x=wrap(2422.0*rnd(j)+t*(if far {-166.0} else {-589.0}),2340.0)-336.0
+        let y= -720.0+wrap(1902.0*rnd(j+7u64)-154.0*t+182.0*t*t,2042.0)
+        let k=if far {0.5+0.9*rnd(j+111u64)} else {1.6+3.0*rnd(j+58u64)}
+        fruit(mut s,p.local(x,y,9.0*rnd(j+39u64)+t*2.2,k),j)
+    }
+}
+fn wing(mut s:[u32],p:Pen,angle:f64,far:bool) {
+    let a=p.rot(angle)
+    let c=if far {0xb1c5c3u32} else {LIGHT}
+    sh(mut s,a,c,2.1,[-6.0,12.0,-50.0,-1.0,-78.0,-28.0,-117.0,-44.0,-152.0,-66.0,-174.0,-83.0,-130.0,-74.0,-73.0,-72.0,-61.0,-69.0,-22.0,-34.0,15.0,-4.0])
+    poly(mut s,a,BLUE,[-172.0,-82.0,-126.0,-73.0,-102.0,-73.0,-117.0,-61.0,-101.0,-56.0,-124.0,-49.0,-139.0,-57.0])
+    poly(mut s,a,0x8ca5a7,[-105.0,-46.0,-68.0,-40.0,-38.0,-28.0,-8.0,6.0,-46.0,-2.0,-76.0,-28.0])
+    ln(mut s,a,0xc7c5b0,-72.0,-69.0,-130.0,-68.0,1.9)
+    for i in 0..4u64 {
+        let x= -81.0+i.to_f64()*13.0
+        brush(mut s,a,INK,x,-37.0+i.to_f64()*5.0,x+15.0,-42.0+i.to_f64()*6.0,0.3,1.4)
+    }
+}
+fn gull(mut s:[u32],p:Pen,t:f64,shock:f64) {
+    let r=0.41*beat(t*1.83)-shock*0.64
+    wing(mut s,p.at(-28.0,2.0).scale(-0.88,0.82),0.46-r,true)
+    sh(mut s,p,MILK,2.6,[-118.0,1.0,-129.0,-7.0,-83.0,-2.0,-29.0,-16.0,22.0,-20.0,44.0,-39.0,62.0,-40.0,83.0,-12.0,70.0,9.0,38.0,4.0,11.0,20.0,-28.0,24.0,-67.0,16.0,-89.0,5.0,-125.0,10.0])
+    poly(mut s,p,0x96aab3,[-110.0,3.0,-50.0,6.0,-12.0,10.0,26.0,2.0,7.0,17.0,-26.0,22.0,-70.0,14.0])
+    let a=p.at(53.0,-19.0-shock*4.0).rot(-0.2*shock)
+    ring(mut s,a,LIGHT,0.0,0.0,31.0,2.4)
+    let h=a.at(13.0,9.0).rot(shock*0.67)
+    sh(mut s,h,0xed7620,2.0,[0.0,-3.0,70.0,4.0,55.0,11.0,17.0,11.0,1.0,6.0])
+    sh(mut s,a,HONEY,2.4,[11.0,-7.0,39.0,-8.0,93.0,2.0,104.0,11.0,103.0,17.0,93.0,10.0,47.0,12.0,28.0,8.0,13.0,9.0])
+    brush(mut s,a,MILK,29.0,-5.0,90.0,4.0,2.0,0.5)
+    let b=3.0+shock*12.0
+    for i in 0..2u64 {
+        let x=17.0-i.to_f64()*19.0
+        let v=a.at(x,-11.0)
+        o(mut s,v,INK,0.0,0.0,b+0.9,1.4*b+0.6)
+        o(mut s,v,LIGHT,0.0,0.0,b,1.4*b)
+        dot(mut s,v,INK,0.27*b,1.0,3.1)
+    }
+    dot(mut s,a,0x903e29,45.0,2.0,2.0)
+    wing(mut s,p.at(0.0,2.0),r,false)
+    alerts(mut s,p.local(31.0,-60.0,-1.9,0.49),shock)
+}

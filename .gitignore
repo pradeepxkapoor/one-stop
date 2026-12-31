@@ -1,0 +1,15 @@
+/out/
+/qa/
+/tmp/
+/refs/
+/.tools/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.mp4
+*.wav
+*.zip
+Thumbs.db
+.DS_Store

@@ -1,0 +1,150 @@
+namespace tram
+// The Ligurian waterline. All waves, sails, shadows and roof details drawn here.
+const TURQ:u32=0x278a98
+const SEA:u32=0x53bbc0
+const CLOUD:u32=0xffe4bb
+const LIME:u32=0xf6bf7f
+const ROOF:u32=0xda5634
+const LEAF:u32=0x1f5551
+const STONE:u32=0xe39b70
+
+fn vapor(mut s:[u32],p:Pen,n:u64) {
+    let k=n*149u64
+    brush(mut s,p,CLOUD,-98.0,0.0,283.0,2.0,29.0,0.0)
+    for i in 0..15u64 {
+        let j=k+4u64*i
+        let x=rnd(j)*270.0-115.0
+        let y= -rnd(j+1u64)*22.0
+        let r=(1.0-(x.abs()/182.0))*(31.0+52.0*rnd(j+2u64))
+        let a=p.at(x,y)
+        o(mut s,a,CLOUD,0.0,0.0,r*1.35,r)
+        o(mut s,a,0xffefd1,0.0,-r*0.5,r*0.85,r*0.55)
+        o(mut s,a,CLOUD,-0.08*r,0.0,r*1.26,r*0.93)
+    }
+    brush(mut s,p,0xfad2b8,-142.0,1.0,157.0,6.0,8.0,33.0)
+    tri(mut s,p,CLOUD,-246.0,15.0,-66.0,-12.0,185.0,12.0)
+    brush(mut s,p,0xfbd9b9,-155.0,27.0,113.0,23.0,1.0,5.0)
+}
+fn sky(mut s:[u32],p:Pen,t:f64,sun:f64) {
+    gradient(mut s,p,0x4daebb,0x91d2d0,-240.0,464.0)
+    gradient(mut s,p,0x91d2d0,0xffd0a3,223.0,322.0)
+    box(mut s,p,0xffcea4,-450.0,544.0,2500.0,940.0)
+    dot(mut s,p,over(0xffdc97,0.22),sun,175.0,110.0)
+    dot(mut s,p,0xffedb9,sun,175.0,95.0)
+    for i in 0..11u64 {
+        let j=i*79u64
+        let y=rnd(j+2u64)*460.0
+        let x=wrap(2200.0*rnd(j+1u64)-t*(4.0+rnd(j)*5.0),2200.0)-300.0
+        if i%2u64==0u64 {
+            vapor(mut s,p.local(x,y+52.0,0.0,0.22+0.66*rnd(j+3u64)),j)
+        } else {
+            brush(mut s,p,CLOUD,x-160.0,y,x+340.0,y-30.0,0.0,8.0)
+        }
+    }
+}
+fn sea(mut s:[u32],p:Pen,t:f64,top:f64,h:f64,sun:f64) {
+    gradient(mut s,p,0x78bfc0,0x43b8b2,top,h*0.24+1.0)
+    gradient(mut s,p,0x43b8b2,0x13778a,top+h*0.24,h*0.76)
+    box(mut s,p,0xffdfac,-210.0,top-0.4,2180.0,2.0)
+    for i in 0..540u64 {
+        let n=i*5u64
+        let u=rnd(n+2u64)
+        let a=u*u
+        let v=rnd(n+1u64)
+        let x=1900.0*v-160.0+beat(t*0.2+rnd(n+4u64))*17.0*u
+        let y=top+h*(0.002+0.993*a)
+        let c=if (x-sun).abs()<36.0+205.0*u*rnd(n+3u64) {MILK} else {if v+u<0.81 || i%3u64==0u64 {0x94d7cbu32} else {0x278f9cu32}}
+        let r=(1.0+u)*(3.0+rnd(n+3u64)*34.0)*(0.63+0.36*beat(t*0.55+v*8.0+a*4.0))
+        brush(mut s,p,c,x-r,y,x+r,y-0.4,0.15,1.0+u*2.0)
+        if c==MILK && i%4u64==0u64 {
+            brush(mut s,p,0xffffeb,x,y-r*0.13,x,y+0.5*r,2.5,0.1)
+        }
+    }
+}
+fn boat(mut s:[u32],p:Pen,t:f64,co:u32) {
+    let b=p.rot(beat(t*0.56)*0.055)
+    tri(mut s,p,over(0x12526c,0.61),-45.0,1.0,91.0,16.0,-88.0,6.0)
+    tri(mut s,p,over(LIGHT,0.38),-24.0,14.0,20.0,8.0,3.0,52.0)
+    brine(mut s,p,t)
+    tri(mut s,b,0x7e8892,-6.0,0.0,3.0,-159.0,1.0,-1.0)
+    tri(mut s,b,LIGHT,-5.0,-146.0,-4.0,-29.0,-53.0,-20.0)
+    tri(mut s,b,MILK,3.0,-131.0,51.0,-23.0,1.0,-33.0)
+    tri(mut s,b,co,10.0,-113.0,26.0,-78.0,9.0,-82.0)
+    tri(mut s,b,co,-4.0,-156.0,-24.0,-147.0,-4.0,-144.0)
+    brush(mut s,b,0x1c4255,-69.0,-14.0,74.0,-15.0,5.0,3.0)
+    q(mut s,b,co,-65.0,-13.0,69.0,-14.0,41.0,0.0,-45.0,2.0)
+    tri(mut s,b,BLUE,-66.0,-13.0,3.0,3.0,-48.0,2.0)
+    ln(mut s,p,LIGHT,-48.0,3.0,60.0,1.0,2.0)
+}
+fn brine(mut s:[u32],p:Pen,t:f64) {
+    for i in 0..7u64 {
+        let x=52.0-192.0*cyc(t+i.to_f64()*0.147)
+        brush(mut s,p,0xc3f0d4,x,9.0*rnd(i),x+34.0,5.0,2.0,0.4)
+    }
+}
+fn coast(mut s:[u32],p:Pen,t:f64) {
+    // Headland slopes down from upper left to the horizon on the right.
+    poly(mut s,p,0x849f9f,[-500.0,20.0,-490.0,-250.0,-90.0,-187.0,12.0,-199.0,54.0,-156.0,178.0,-169.0,216.0,-129.0,279.0,-130.0,401.0,-82.0,446.0,-86.0,530.0,-58.0,611.0,-13.0,626.0,0.0])
+    poly(mut s,p,0x548587,[-310.0,-192.0,-77.0,-144.0,50.0,-170.0,188.0,-101.0,245.0,-105.0,292.0,-85.0,331.0,-87.0,437.0,-36.0,510.0,-35.0,592.0,0.0,-312.0,18.0])
+    poly(mut s,p,0x345e68,[-368.0,-120.0,50.0,-68.0,175.0,-100.0,421.0,-41.0,553.0,3.0,-398.0,6.0])
+    for i in 0..45u64 {
+        let j=i%15u64
+        let row=(i/15u64).to_f64()
+        let x= -128.0+40.0*j.to_f64()+row*14.0
+        let y= -((560.0-x)*0.13)*(1.0-row*0.46)-rnd(i*8u64+3u64)*9.0
+        let k=0.65+0.9*rnd(i+55u64)
+        let b=p.local(x,y,0.0,k)
+        let h=17.0+29.0*rnd(i+303u64)
+        let c=if i%3u64==1u64 {0xffc186u32} else {if i%2u64==0u64 {0xe28d6au32} else {0xffde9fu32}}
+        box(mut s,b,c,0.0,-h,29.0,h+8.0)
+        q(mut s,b,0x996055,-12.0,-h+3.0,1.0,-h,1.0,8.0,-13.0,10.0)
+        tri(mut s,b,ROOF,-15.0,-h+4.0,12.0,-h-10.0,33.0,-h+1.0)
+        for l in 0..3u64 {
+            let u=l.to_f64()*7.0
+            box(mut s,b,0x636667,6.0+u,-h+5.0,3.0,7.0)
+            if h>28.0 {box(mut s,b,0x83564b,6.0+u,-h+17.0,3.0,7.0)}
+        }
+        if i%5u64==0u64 {o(mut s,b,LEAF,-2.0,-12.0,5.0,23.0)}
+    }
+    box(mut s,p,0xa56952,-170.0,0.0,696.0,9.0)
+    brush(mut s,p,0xffc780,-179.0,4.0,525.0,1.0,7.0,1.0)
+    for i in 0..77u64 {
+        let j=i*4u64
+        let x=rnd(j+1u64)*658.0-110.0+beat(0.18*t+rnd(j+2u64))*10.0
+        let y=10.0+44.0*rnd(j+2u64)*rnd(j+3u64)
+        ln(mut s,p,if i%2u64==1u64 {0x45939b} else {0x8bd0b5},x,y,x+rnd(j+3u64)*44.0,y,1.0+2.0*rnd(j))
+    }
+    // The campanile, visible in most of the route.
+    let v=p.at(268.0,-57.0)
+    box(mut s,v,0xffbb7e,-11.0,-83.0,22.0,94.0)
+    box(mut s,v,0x914a49,-16.0,-85.0,9.0,93.0)
+    box(mut s,v,ROOF,-18.0,-87.0,33.0,6.0)
+    box(mut s,v,ROOF,-17.0,-55.0,32.0,4.0)
+    o(mut s,v,BLUE,1.0,-68.0,6.0,10.0)
+    tri(mut s,v,0xba4730,-15.0,-87.0,-3.0,-122.0,12.0,-87.0)
+    ln(mut s,v,INK,-3.0,-120.0,-3.0,-133.0,1.5)
+}
+fn distance_birds(mut s:[u32],p:Pen,t:f64,num:u64) {
+    for i in 0..num {
+        let x=wrap(2000.0*rnd(i+414u64)+t*(54.0+66.0*rnd(i)),2000.0)-200.0
+        let y=50.0+207.0*rnd(i+178u64)+22.0*beat(0.3*t+rnd(i))
+        let a=p.local(x,y,0.16*beat(0.24*t),0.44+1.2*rnd(i+322u64))
+        let h=9.0*beat(t*1.3+rnd(i))-5.0
+        bow(mut s,a,INK,1.6,-16.0,h,-6.0,h-4.0,0.0,1.0)
+        bow(mut s,a,INK,1.7,0.0,1.0,4.0,h-7.0,17.0,h-1.0)
+        brush(mut s,a,INK,-8.0,h*0.6,3.0,2.0,1.0,3.3)
+    }
+}
+fn seaside(mut s:[u32],p:Pen,t:f64,h:f64,x:f64) {
+    sky(mut s,p,t,1158.0+x*0.16)
+    sea(mut s,p,t,h,1300.0-h,1158.0+x*0.16)
+    coast(mut s,p.local(x-20.0,h,0.0,1.01),t)
+    coast(mut s,p.at(1690.0+x,h+24.0).scale(-0.81,0.84),t+0.2)
+    for i in 0..8u64 {
+        let j=i.to_f64()
+        let u=wrap(1809.0*rnd(i+926u64)+x+10.0*t,2060.0)-150.0
+        let k=0.12+0.44*rnd(i+76u64)
+        boat(mut s,p.local(u,h+47.0+384.0*k*k,0.0,k),t+j,if i%2u64==0u64 {RED} else {BLUE})
+    }
+    distance_birds(mut s,p,t,8u64)
+}

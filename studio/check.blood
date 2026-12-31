@@ -1,0 +1,19 @@
+namespace tram
+@export("image")
+pub fn image(mut m:[u32], w:u64, h:u64, frame:u64) -> u64 {
+    if w<16 || h<9 || frame>=1440 { return 0 }
+    if m.len()/5/w<h || w%16!=0 || (w/16)*9!=h { return 0 }
+    let p=root_pen(w*2,h*2)
+    let t=frame.to_f64()/24.0
+    film(mut m,p,t)
+    resolve(mut m,w,h,frame)
+    w*h
+}
+fn film(mut s:[u32],p:Pen,t:f64) {
+    wash(mut s,p,SKY)
+    if t<11.75 {first(mut s,p,t)}
+    else if t<21.0 {chase(mut s,p,t)}
+    else if t<32.5 {downhill_cart(mut s,p,t)}
+    else if t<42.0 {flight(mut s,p,t)}
+    else {finale(mut s,p,t)}
+}

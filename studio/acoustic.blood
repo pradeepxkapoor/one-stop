@@ -1,0 +1,110 @@
+namespace tram
+
+// Physical sound palette. All events are generated at 48 kHz into the
+// same stereo negative as the band. No stems are read by the renderer.
+fn scatter(mut a:[f32],at:f64,d:f64,attack:f64,low:f64,high:f64,g:f64,p:f64,travel:f64) {
+    let first=sample_pos(at)
+    let end=until(at+d,a.len())
+    if first>=end {return}
+    let seed=sample_pos(high+low*0.65)+first
+    let cut=1.0-(-TAU*low/SR).exp()
+    let top=1.0-(-TAU*high/SR).exp()
+    let amp=g*(2.3/top).sqrt()
+    let b0=0.0f64
+    let b1=0.0f64
+    let h0=0.0f64
+    let h1=0.0f64
+    let split=attack.min(0.98*d).max(0.0005)
+    for i in first..end {
+        let t=(i-first).to_f64()/SR
+        let u=t/d
+        let speed=0.45+0.55*arc(u)
+        let x=white(seed+i)
+        h0=h0+(x-h0)*top*speed
+        h1=h1+(h0-h1)*top*speed
+        b0=b0+(x-b0)*cut*speed
+        b1=b1+(b0-b1)*cut*speed
+        let env=ease(t,0.0,split)*(1.0-ease(t,split,d))
+        let f=env*(0.83+0.1*beat(t*7.1)+0.07*beat(t*11.4))
+        sum_in(mut a,i,(h1-b1)*f,seat(amp,p+travel*(u-0.5)))
+    }
+}
+// A ringing impact is a sum of decaying eigenmodes. They fall out of
+// tune a little as they die, like steel, wood or a slack tram bell.
+fn mode_hit(mut a:[f32],at:f64,hz:f64,d:f64,level:f64,p:f64) {
+    let first=sample_pos(at)
+    let end=until(at+d,a.len())
+    if first>=end {return}
+    let place=seat(level,p)
+    for i in first..end {
+        let t=(i-first).to_f64()/SR
+        let e=(-5.7*t/d).exp()*ease(t,0.0,0.0013)*(1.0-ease(t,d*0.91,d))
+        sum_in(mut a,i,e*beat(t*hz),place)
+    }
+}
+fn metal(mut a:[f32],at:f64,hz:f64,d:f64,g:f64,p:f64) {
+    mode_hit(mut a,at,hz,d,g*0.84,p)
+    mode_hit(mut a,at,hz*1.488,d*0.78,g*0.52,p-0.046)
+    mode_hit(mut a,at,hz*2.527,d*0.53,g*0.42,p+0.053)
+    mode_hit(mut a,at,hz*3.734,d*0.29,g*0.23,p)
+    scatter(mut a,at,d.min(0.067),0.001,570.0,9455.0,g*0.59,p,0.0)
+}
+fn tap_wood(mut a:[f32],at:f64,hz:f64,g:f64,p:f64) {
+    mode_hit(mut a,at,hz,0.142,g,p)
+    mode_hit(mut a,at,hz*2.331,0.079,g*0.56,p-0.043)
+    mode_hit(mut a,at,hz*4.142,0.052,g*0.34,p+0.037)
+    scatter(mut a,at,0.052,0.001,270.0,4300.0,g*0.66,p,0.0)
+}
+fn whistle(mut a:[f32],at:f64,d:f64,lo:f64,hi:f64,bend:f64,warble:f64,speed:f64,timbre:f64,g:f64,p:f64,travel:f64) {
+    let start=sample_pos(at)
+    let end=until(at+d,a.len())
+    let v=0.0f64
+    let osc=0.0f64
+    let time=0.0f64
+    let atk:f64=if d<=0.15 {0.004} else {0.019}
+    let seed=sample_pos(at+hi*0.41)
+    if start>=end {return}
+    for i in start..end {
+        let t=(i-start).to_f64()/SR
+        let u=t/d
+        let wobble=beat(t*speed)*(1.0-u)
+        let life=1.0-0.55*u
+        let target=lerp(lo,hi,u)+arc(u)*bend+warble*wobble
+        let x=white(seed+i)
+        v=v+0.19*(x-v)
+        let pitch0=target*(1.0+timbre*0.042*v)
+        let f=ease(t,0.0,atk.min(d*0.14))*(1.0-ease(u,0.53,1.0))
+        let z=osc+0.81*timbre*beat(time)+0.04*wobble
+        let voice=beat(z)+timbre*(0.41*beat(2.0*z)+0.19*beat(3.0*z)+0.38*v)
+        let val=f*life*voice*(0.89+0.11*wobble)
+        sum_in(mut a,i,val,seat(g,p+travel*(u-0.5)))
+        osc=osc+pitch0.max(6.0)/SR
+        time=time+target*0.197/SR
+    }
+}
+fn zip_sound(mut a:[f32],peak:f64,d:f64,g:f64,way:f64) {
+    let k=peak-0.53*d
+    scatter(mut a,k,d,d*0.53,50.0,768.0,g*1.16,0.0,way)
+    scatter(mut a,k+0.14*d,d*0.76,d*0.417,424.0,4882.0,g*0.61,-0.08,way)
+    whistle(mut a,k+0.27*d,0.73*d,437.0,72.0,-33.0,4.0,9.0,0.092,g*0.23,0.0,way)
+}
+fn impact(mut a:[f32],at:f64,hz:f64,g:f64,p:f64) {
+    whistle(mut a,at,0.135,hz*1.5,hz*0.26,-hz*0.23,5.0,20.0,0.061,g,p,0.0)
+    mode_hit(mut a,at,hz*0.78,0.41,g*0.64,p)
+    scatter(mut a,at,0.21,0.002,70.0,981.0,g*0.81,p,0.0)
+    scatter(mut a,at,0.087,0.001,830.0,5327.0,g*0.34,p,0.19)
+}
+fn spring_sound(mut a:[f32],at:f64,hz:f64,d:f64,g:f64,p:f64) {
+    whistle(mut a,at,d,hz*1.21,hz*0.7,0.0,hz*0.46,10.5,0.113,g*0.8,p,0.18)
+    whistle(mut a,at,d*0.78,hz*2.4,hz*1.39,0.0,hz*0.92,10.5,0.112,g*0.41,p,0.15)
+    metal(mut a,at,hz*3.31,d*0.53,g*0.39,p)
+}
+fn ding(mut a:[f32],at:f64,hz:f64,g:f64,p:f64) {
+    mode_hit(mut a,at,hz,1.97,g,p)
+    mode_hit(mut a,at,hz*1.006,1.49,g*0.38,p+0.19)
+    mode_hit(mut a,at,hz*1.991,1.11,g*0.51,p-0.22)
+    mode_hit(mut a,at,hz*2.563,1.55,g*0.47,p+0.053)
+    mode_hit(mut a,at,hz*3.72,0.7,g*0.32,p-0.044)
+    mode_hit(mut a,at,hz*5.689,0.42,g*0.11,p+0.044)
+    tap_wood(mut a,at,432.0,g*0.81,p)
+}

@@ -1,0 +1,70 @@
+namespace tram
+
+// These exercise the same Blood paths called by the projection host.
+test "one video frame spans two thousand stereo sample frames" {
+    assert sample_pos(1.0/24.0)==2000
+    assert sample_pos(26.5)==636*2000
+    assert sample_pos(30.5)==732*2000
+    assert sample_pos(44.5)==1068*2000
+    assert sample_pos(60.0)==2880000
+}
+
+test "the two bone IK solution preserves link lengths" (seed:u64) {
+    let base=pt(17.0,11.0)
+    let end=pt(48.0+14.0*seed.to_f64(),-94.0)
+    for i in 0..2u64 {
+        let elbow=middle(base,end,99.0,119.0,2.0*i.to_f64()-1.0)
+        assert (dist(base,elbow)-99.0).abs()<0.0001
+        assert (dist(elbow,end)-119.0).abs()<0.0001
+    }
+}
+
+test "opposed legs repeat after a full stride" (seed:u64) {
+    let phase=seed.to_f64()/8.0
+    let one=run_pose(phase,false)
+    let two=run_pose(phase+0.5,false)
+    assert (one.fore.x-two.rear.x).abs()<0.00001
+    assert (one.fore.y-two.rear.y).abs()<0.00001
+    assert (one.rear.r-two.fore.r).abs()<0.00001
+}
+
+test "pen applies its local translation in the rotated frame" {
+    let p=root_pen(1600,900).at(65.0,11.0).rot(PI/2.0).zoom(2.0)
+    let v=p.position(3.0,6.0)
+    assert (v.x-53.0).abs()<0.0001
+    assert (v.y-17.0).abs()<0.0001
+}
+
+test "four antialias samples preserve the colour channels" {
+    assert average(0xff0000,0x00ff00,0x0000ff,0xffffff)==0x808080
+    assert average(0x57a4cd,0x57a4cd,0x57a4cd,0x57a4cd)==0x57a4cd
+}
+
+test "the rostrum rejects bad buffers and out of range frames" {
+    let m=[0x123456u32;720]
+    assert image(mut m,16,9,1440)==0
+    assert image(mut m,32,18,1)==0
+    assert image(mut m,0,9,0)==0
+    assert m[0]==0x123456
+}
+
+test "resolve leaves a guard word intact" {
+    let m=[0x123456u32;721]
+    resolve(mut m,16,9,105)
+    assert m[720]==0x123456
+    assert m[0]<0x1000000
+}
+
+test "stereo voice placement and overload limits" {
+    let a=[0.0f32;6]
+    sum_in(mut a,1,1.0,seat(0.43,-1.0))
+    assert a[0]==0.0f32
+    assert a[2]>0.5f32
+    assert a[3]==0.0f32
+    assert a[4]==0.0f32
+    assert saturate(17.0)<0.9
+    assert saturate(-17.0)>-0.9
+    assert sound(mut a,48000,0,1)==0
+    assert sound(mut a,44100,0,2)==0
+    assert sound(mut a,48000,1,2)==0
+}

@@ -1,0 +1,69 @@
+namespace tram
+
+// The rostrum. Resolve 4x samples on a displaced grid to roughen the pen.
+// Two different paper scales, sparse pinpricks, and a small registration error.
+fn channel(c:u32,t:f64)->u32 {
+    ((c&255).to_f64()+t).min(255.0).to_u32_sat()
+}
+fn paper(c:u32,shade:f64,warm:f64)->u32 {
+    let r=channel(c>>16,shade+warm)
+    let g=channel(c>>8,shade)
+    let b=channel(c,shade-warm)
+    (r<<16)|(g<<8)|b
+}
+fn average(a:u32,b:u32,c:u32,d:u32)->u32 {
+    let u=(a&0xff00ff)+(b&0xff00ff)+(c&0xff00ff)+(d&0xff00ff)
+    let v=(a&0xff00)+(b&0xff00)+(c&0xff00)+(d&0xff00)
+    (((u+0x20002)>>2)&0xff00ff)|(((v+0x200)>>2)&0xff00)
+}
+fn resolve(mut s:[u32],w:u64,h:u64,frame:u64) {
+    let iw=w*2
+    let n=w*h
+    let f=frame/3
+    let m=1.0/w.to_f64()
+    let k=1.0/h.to_f64()
+    for j in 0..h {
+        let v=j.to_f64()*k-0.45
+        let base=j*w
+        let ys=1234567*j
+        let ly=1234567*(j/5)
+        let tx=(j.to_f64()*0.091).sin()
+        for i in 0..w {
+            let u=i.to_f64()*m-0.48
+            let g=scramble((ys+i).to_u32())
+            let b=scramble((ly+i/6+f*8091).to_u32())
+            let c=scramble((10001*(j/21)+i/31).to_u32())
+            let a=2*i+2*j*iw
+            let d=if i>0 && j>0 && i+1<w && j+1<h { a+((b>>4)&1).to_u64()+((b>>3)&1).to_u64()*iw } else {a}
+            let r=average(s[a],s[d+1],s[d+iw],s[a+iw+1])
+            let grit=((g&63).to_f64()+(g>>26).to_f64()-63.0)*0.26
+            let bleed=((b>>24).to_f64()-128.0)*0.021+((c&255).to_f64()-128.0)*0.014
+            let dust=if (g&1023)==50 {31.0} else {0.0}
+            let tone=grit+bleed+dust+2.8-23.0*(u*u+v*v)+tx*0.42
+            s[n*4+base+i]=paper(r,tone,1.5+((g>>12)&15).to_f64()*0.31)
+        }
+    }
+    for i in 0..n {s[i]=s[n*4+i]}
+}
+fn wash(mut s:[u32],p:Pen,c:u32) {
+    for i in 0..p.w*p.h {s[i]=c}
+}
+// Distinct short, dry pen marks on a panel of metal or masonry.
+fn chips(mut s:[u32],p:Pen,c:u32,d:u32,x:f64,y:f64,w:f64,h:f64,n:u64,key:u64) {
+    for j in 0..n {
+        let l=key+j*5
+        let a=x+w*rnd(l)
+        let b=y+h*rnd(l+1)
+        let g=1.0+5.0*rnd(l+2)
+        let f=(rnd(l+3)-0.44)*g*1.4
+        brush(mut s,p,if j%3==1 {c} else {d},a,b,a+g,b+f,0.25,g*0.38)
+        if j%4==0 {ln(mut s,p,c,a-2.0,b+1.5,a+g*1.3,b+f+2.0,0.8)}
+    }
+}
+fn hatch(mut s:[u32],p:Pen,c:u32,x:f64,y:f64,w:f64,h:f64,n:u64) {
+    for i in 0..n {
+        let a=x+w*i.to_f64()/n.to_f64()
+        let b=y+rnd(i+34)*1.8
+        brush(mut s,p,c,a,b,a-h*0.44,b+h*(rnd(i+36)*0.45+0.73),0.6,1.35)
+    }
+}

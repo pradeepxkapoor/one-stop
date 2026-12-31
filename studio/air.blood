@@ -1,0 +1,156 @@
+namespace tram
+// Ballistic poses in slow time. The rigid ticket, trailing cable and
+// separating sneakers share the rotation of the tumbler's pelvis.
+fn sky_pose(t:f64)->Act {
+    let h=beat(t*0.86)
+    let b=beat(t*0.64)
+    Act{fore:Toe{x:-145.0+49.0*b,y:128.0+39.0*h,r:0.47+0.66*b,k:1.58},rear:Toe{x:147.0+26.0*h,y:161.0-64.0*b,r:-0.38+0.41*h,k:1.14},hand:Toe{x:-255.0+8.0*b,y:-216.0-72.0*h,r:2.13-0.37*h,k:1.33},other:foot(256.0-36.0*b,-153.0+104.0*h,-1.59+0.53*b),turn:0.11+0.12*b,lost:true,spread:1.0,pose:1.0,elbow:1.0,wind:1.56,second:-1.0,slip:-1.11+0.47*h}
+}
+fn hangtime(mut s:[u32],p:Pen,t:f64) {
+    let v=ramp(t,0.0,1.5)
+    let k=0.93*v+0.37*arc(v)
+    let a=p.local(800.0,450.0,-0.17+0.36*v,1.38).at(-800.0,-450.0)
+    sky(mut s,a,t*0.36,1025.0)
+    vapor(mut s,a.local(110.0,572.0,0.0,1.21),3u64)
+    vapor(mut s,a.local(1368.0,406.0,0.0,0.86),43u64)
+    // a low angle, clear of the market rooftops
+    let l=p.local(52.0-388.0*v,1303.0+486.0*v,0.24,1.17)
+    facade(mut s,l,23u64,true)
+    facade(mut s,p.local(1259.0+303.0*v,1326.0+571.0*v,-0.26,1.1),18u64,false)
+    orange_rain(mut s,p,t*0.5,37u64,true)
+    broom(mut s,p.local(1325.0+478.0*v,637.0-392.0*k,0.32+3.17*v,0.96))
+    let b=p.local(480.0+618.0*v,713.0+527.0*v-92.0*arc(v),-0.53-0.97*v,1.17+0.23*v)
+    crate_back(mut s,b,t*0.18)
+    binwood(mut s,b,t*0.18)
+    let a0=p.local(588.0+318.0*v,518.0-98.0*arc(v)+111.0*v,-0.19+0.57*v,0.94+0.71*v)
+    let r=sky_pose(0.52*t)
+    bot(mut s,a0,t*0.41,r)
+    for i in 0..18u64 {
+        let j=i*11u64+28u64
+        let x= -256.0+618.0*rnd(j)
+        let y= -113.0-rnd(j+2u64)*427.0
+        let g=1.0+v*rnd(j+9u64)*3.0
+        let fx=651.0+x*(1.0+v*2.19)
+        let fy=614.0+y*(0.61+1.28*k)+316.0*v*v
+        fruit(mut s,p.local(fx,fy,2.0*k+7.0*rnd(j+1u64),g),i)
+    }
+    // An unexpected substitute for the head, then a recoil into the next shot.
+    let fall=1.0-ramp(t,0.02,0.48)
+    let launch=ramp(t,1.08,1.49)
+    let hit=arc(ramp(t,0.48,0.71))
+    let coil=pulse(t,0.93,1.04,1.13)
+    let pop=arc(ramp(t,1.052,1.27))
+    let y= -241.0-600.0*fall-101.0*arc(launch)-112.0*launch-31.0*hit+18.0*coil
+    let x= -283.0*fall+launch*launch*827.0
+    if pop>0.0 {spring(mut s,a0,0.0,-171.0,21.0+63.0*pop,34.0)}
+    spark(mut s,a0.local(9.0,-220.0,0.0,0.52),(t-1.084)*4.1,11u64,HONEY)
+    fruit(mut s,a0.local(x,y,-0.48+fall*3.5+launch*6.0,2.51),2u64)
+    spark(mut s,a0.local(0.0,-213.0,0.0,0.78),(t-0.46)*4.72,13u64,CLOUD)
+    if t>0.49 {alerts(mut s,a0.local(64.0,-252.0,-0.11,0.76),pulse(t,0.5,0.61,1.03))}
+    let front=p.local(174.0-202.0*v,133.0+179.0*k,v*2.0,4.86+v*1.5)
+    fruit(mut s,front,82u64)
+    fruit(mut s,p.local(1431.0+105.0*v,901.0-464.0*k,-2.58*v,5.14),3u64)
+}
+fn reaction(mut s:[u32],p:Pen,t:f64) {
+    let k=ease(t,0.26,0.51)
+    let g=pulse(t,0.54,0.64,0.98)
+    let a=p.local(802.0,446.0,0.026+g*0.09,1.06+0.07*g).at(-800.0,-450.0)
+    sky(mut s,a,t,1311.0)
+    sea(mut s,a,t,656.0,908.0,1311.0)
+    orange_rain(mut s,a,t*0.44,24u64,true)
+    let b=a.local(977.0+32.0*t+66.0*g,478.0+121.0*g+32.0*beat(t*1.41),-0.17+0.29*k+0.23*g,3.95+0.55*t)
+    gull(mut s,b.scale(-1.0,1.0),t*0.36,k)
+    let h=a.local( -150.0+921.0*ease(t,0.0,0.72)-460.0*g,29.0+427.0*ramp(t,0.0,0.62)-479.0*ease(t,0.62,1.05),4.0*t,3.44)
+    fruit(mut s,h,2u64)
+    spark(mut s,a.local(632.0,425.0,0.0,1.15),(t-0.59)*4.0,17u64,LIGHT)
+    if t>0.77 {
+        let u=(t-0.77)/0.23
+        fruit(mut s,p.local(-356.0+1432.0*u,663.0-329.0*u,t*5.0,8.0+37.0*u),1u64)
+    }
+}
+fn tram_top(mut s:[u32],p:Pen) {
+    // plan view. Open hatch takes the centre of the roof.
+    sh(mut s,p,INK,3.0,[-387.0,-81.0,-340.0,-108.0,349.0,-101.0,386.0,-64.0,387.0,87.0,334.0,133.0,-352.0,125.0,-391.0,93.0])
+    box(mut s,p,JADE,-373.0,53.0,746.0,65.0)
+    for j in 0..11u64 {
+        let x= -359.0+65.0*j.to_f64()
+        rect(mut s,p,0x452c31,x,67.0,54.0,45.0,2.0)
+        box(mut s,p,0x84bbaa,x+5.0,79.0,43.0,22.0)
+    }
+    sh(mut s,p,0xf7c083,3.0,[-388.0,-81.0,-343.0,-105.0,340.0,-105.0,388.0,-76.0,388.0,61.0,360.0,87.0,-346.0,87.0,-387.0,64.0])
+    rect(mut s,p,0x50807c,-343.0,-94.0,682.0,166.0,2.8)
+    for i in 0..12u64 {
+        let x=i.to_f64()*56.0-330.0
+        rect(mut s,p,0x376260,x,-89.0,49.0,153.0,1.5)
+        for j in 0..3u64 {
+            let k=x+12.0+12.0*j.to_f64()
+            ln(mut s,p,0x78aba0,k,-80.0,k,56.0,4.0)
+        }
+    }
+    rect(mut s,p,0xcb9260,-115.0,-75.0,235.0,122.0,5.0)
+    rect(mut s,p,DARK,-106.0,-66.0,216.0,104.0,4.0)
+    box(mut s,p,0x5d322e,-103.0,11.0,207.0,24.0)
+    line(mut s,p,INK,8.0,[-274.0,-48.0,-202.0,-135.0,-182.0,-12.0,-256.0,46.0,-279.0,-44.0])
+    ln(mut s,p,0xffb666,-200.0,-126.0,-179.0,-12.0,3.0)
+    rect(mut s,p,INK,-277.0,-139.0,155.0,9.0,2.0)
+    for j in 0..2u64 {
+        let x= -365.0+729.0*j.to_f64()
+        rect(mut s,p,0xe69e5d,x-14.0,-68.0,26.0,108.0,2.0)
+        box(mut s,p,MILK,x-8.0,-65.0,11.0,96.0)
+    }
+}
+fn over_bay(mut s:[u32],p:Pen,t:f64) {
+    let a=p.local(800.0,425.0,-0.41+0.21*t,1.38-0.18*arc(t/2.0)).at(-744.0,-464.0)
+    sea(mut s,a,t,-550.0,2310.0,1233.0)
+    for j in 0..8u64 {
+        let b=a.local(-169.0+rst(j,1u64)*2004.0,82.0+rst(j,3u64)*860.0,4.0*rnd(j+31u64),0.32+0.52*rnd(j+22u64))
+        boat(mut s,b,t,if j%2u64==0u64 {LIGHT} else {RED})
+    }
+    // Segment the curve on the approach. The viaduct is circular in plan.
+    let run= -0.175+0.138*t
+    let radius=2250.0
+    let b=a.at(802.0,2644.0)
+    for j in 0..35u64 {
+        let g=b.rot(j.to_f64()*0.054-0.92).at(0.0,-radius)
+        box(mut s,g,0x217d8a,-77.0,168.0,170.0,216.0)
+        box(mut s,g,0xa25339,-77.0,34.0,168.0,150.0)
+        box(mut s,g,0xdb7646,-78.0,87.0,174.0,29.0)
+        if j%3u64==1u64 {
+            rect(mut s,g,0xf9a861,-21.0,79.0,88.0,192.0,2.0)
+            box(mut s,g,0x914337,-22.0,165.0,36.0,113.0)
+            box(mut s,g,0x6b3c41,-25.0,262.0,91.0,22.0)
+        }
+    }
+    for j in 0..35u64 {
+        let g=b.rot(j.to_f64()*0.054-0.92).at(0.0,-radius)
+        box(mut s,g,0xffcd88,-68.0,-99.0,145.0,188.0)
+        box(mut s,g,0xb47757,-66.0,-77.0,135.0,151.0)
+        for k in 0..4u64 {
+            rect(mut s,g,0x915444,k.to_f64()*32.0-62.0,-49.0,17.0,98.0,1.7)
+        }
+        for k in 0..2u64 {
+            let y= -31.0+k.to_f64()*66.0
+            ln(mut s,g,BLUE,-65.0,y,70.0,y,6.0)
+        }
+        ln(mut s,g,0x5f3b36,-62.0,78.0,65.0,78.0,4.0)
+    }
+    let car=b.rot(run).at(0.0,-radius)
+    box(mut s,car,over(0x35273e,0.48),-170.0,-5.0,421.0,103.0)
+    tram_top(mut s,car.zoom(0.52))
+    for i in 0..4u64 {
+        let turn=0.24+i.to_f64()*0.16
+        let g=a.at(1573.0-157.0*t,836.0).rot(-turn).at(-122.0,-175.0)
+        box(mut s,g,0x85373a,0.0,0.0,716.0,613.0)
+        roof(mut s,g.zoom(1.28),570.0,i)
+    }
+    distance_birds(mut s,p.at(0.0,364.0),t*3.0,8u64)
+    let v=p.local(293.0+314.0*t,360.0-90.0*arc(t/2.0)+142.0*t,-0.36+0.31*t,1.41-0.37*t)
+    if t<1.26 {
+        let z=p.local(110.0-198.0*t,728.0+121.0*t,1.34*t,1.3-t*0.47)
+        crate_back(mut s,z,t)
+        binwood(mut s,z,t)
+    }
+    orange_rain(mut s,p.at(-205.0,-18.0),t*0.65,18u64,false)
+    bot(mut s,v,t,sky_pose(t+0.36))
+}
+fn rst(i:u64,k:u64)->f64 {rnd(107u64*i+37u64*k)}

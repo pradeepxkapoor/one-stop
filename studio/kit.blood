@@ -1,0 +1,99 @@
+namespace tram
+const BD:u64=0u64
+const BRUSH:u64=1u64
+const EDGE:u64=2u64
+const HAT:u64=3u64
+const WASH:u64=4u64
+const TICK:u64=5u64
+
+fn drum(mut a:[f32],kind:u64,at:f64,level:f64,pan:f64) {
+    let k=sample_pos(at)
+    let len:f64=if kind==WASH {1.26} else {if kind==HAT {0.127} else {0.274}}
+    let last=until(at+len,a.len())
+    if last<=k {return}
+    let place=seat(level,pan)
+    let l=0.0f64
+    let r=0.0f64
+    let tune=0.96+0.085*rnd(k+741u64)
+    for i in k..last {
+        let t=(i-k).to_f64()/SR
+        let p=t*TAU*tune
+        let sample=white(i+21417u64*kind)
+        l=l+0.18*(sample-l)
+        r=r+0.69*(sample-r)
+        let high=sample-r
+        let mid=r-l
+        let x=0.0f64
+        if kind==BD {
+            let air=(p*53.0+9.5*(1.0-(-56.0*t).exp())).sin()
+            x=air*(-17.0*t).exp()+(-157.0*t).exp()*(0.32*mid+0.14*(p*216.0).sin())
+        } else if kind==BRUSH {
+            let membrane=(0.4*(p*184.0+0.96*(1.0-(-124.0*t).exp())).sin()+0.17*(p*337.0).sin())*(-23.0*t).exp()
+            let net=(mid*1.25+0.52*high)*(-15.0*t).exp()
+            x=net+membrane+0.31*(-18.0*t).exp()*l
+        } else if kind==EDGE {
+            let wood=0.76*(p*507.0).sin()+0.41*(p*943.0).sin()+0.23*(p*1521.0).sin()
+            x=wood*(-43.0*t).exp()+0.54*sample*(-87.0*t).exp()
+        } else if kind==HAT {
+            x=(high*1.43+mid*0.35+0.091*(p*3401.0).sin())*(-40.0*t).exp()
+        } else if kind==WASH {
+            let swell=0.55+0.45*ease(t,0.0,0.064)
+            x=swell*(1.38*high+0.41*mid+0.07*(p*3073.0+2.9*(p*1075.0).sin()).sin())*(-3.76*t).exp()
+        } else {
+            x=0.61*(-56.0*t).exp()*((p*1274.0).sin()+0.37*(p*1931.0).sin()+0.7*mid)
+        }
+        sum_in(mut a,i,x*ease(t,0.0,0.00085)*(1.0-ease(t,len*0.75,len)),place)
+    }
+}
+fn string_chord(mut a:[f32],at:f64,who:u64,notes:[f64],d:f64,g:f64,pan:f64) {
+    for i in 0..notes.len() {
+        let offset=if who==PICK {0.007*i.to_f64()} else {0.002*i.to_f64()}
+        let note=notes[i]
+        let weight=1.0-0.084*i.to_f64()
+        play(mut a,who,at+offset,note,d,g*weight,pan+0.062*i.to_f64())
+    }
+}
+// Each beat is an independently voiced bass plus a short upstroke. The
+// extra sixteenth leans late, the horn can anticipate it by several frames.
+fn busk(mut a:[f32],at:f64,bass:[f64],voicing:[f64],amount:f64,flags:u64) {
+    for j in 0..bass.len() {
+        let m=sample_pos(at)+j*7u64
+        let v=j.to_f64()
+        let r=j%2u64==0u64
+        let k=at+v*0.5
+        let g=amount*(0.943+0.098*rnd(m+17u64))
+        let tap=k+0.008*rnd(m+5u64)
+        let light=flags==0u64
+        let h=if light {0.45*g} else {g}
+        let gain=if r {g} else {0.84*g}
+        if bass[j]>0.0 {
+            play(mut a,UPRIGHT,k+0.006,bass[j],0.414,gain*0.133,-0.057)
+            if r || flags>=2u64 {drum(mut a,BD,k,h*0.116,0.0)}
+        }
+        let swing=tap+0.286+0.014*rnd(m+81u64)
+        let pad=if r {0.12+0.05*rnd(m)} else {0.18}
+        string_chord(mut a,swing,PICK,voicing,pad,0.044*g,-0.43)
+        if flags>0u64 {
+            drum(mut a,HAT,tap,h*0.063,-0.46)
+            drum(mut a,HAT,swing+0.003,h*0.052,0.40)
+            if !r {
+                drum(mut a,BRUSH,tap+0.006,0.088*h,0.16)
+                if flags==3u64 {drum(mut a,EDGE,tap,0.049*h,0.22)}
+            } else {
+                drum(mut a,TICK,tap+0.29,h*0.036,0.51)
+            }
+            if flags>=2u64 {
+                string_chord(mut a,tap,BELLOWS,voicing,0.194,0.018*g,0.23)
+                if !r {drum(mut a,HAT,tap+0.415,0.05*h,-0.33)}
+            }
+        } else if j%2u64==1u64 {
+            drum(mut a,TICK,swing,g*0.043,0.44)
+        }
+    }
+}
+fn roll(mut a:[f32],at:f64,d:f64,level:f64,n:u64) {
+    for j in 0..n {
+        let u=j.to_f64()/n.to_f64()
+        drum(mut a,BRUSH,at+u*d,level*(0.21+0.69*u+0.10*rnd(j)),0.4-0.8*u)
+    }
+}
